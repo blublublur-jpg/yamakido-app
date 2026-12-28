@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#0f766e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>山木戸家ファミリーダッシュボード v8.1</title>
+  <title>山木戸家ファミリーダッシュボード v8.2</title>
   <style>
     :root {
+      --font-scale: 1;
       --bg: #f4f6f9;
       --surface: #ffffff;
       --surface-2: #eef2f6;
@@ -37,13 +38,15 @@
       --primary-soft: rgba(20, 184, 166, 0.18);
       --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     }
+    html { font-size: calc(16px * var(--font-scale)); }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 84px;
+      font-size: 1rem;
+      padding-bottom: 88px;
     }
     header.topbar {
       position: sticky; top: 0; z-index: 20;
@@ -52,9 +55,9 @@
       box-shadow: var(--shadow);
     }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; }
     .badge {
-      font-size: 12px; padding: 3px 8px; border-radius: 999px;
+      font-size: 0.78rem; padding: 3px 8px; border-radius: 999px;
       border: 1px solid var(--border); background: var(--surface-2); font-weight: 600;
     }
     .badge.ok { color: var(--ok); border-color: rgba(22, 163, 74, 0.35); background: rgba(22, 163, 74, 0.1); }
@@ -62,44 +65,44 @@
     .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
     .seg button, .icon-btn {
       border: 0; background: transparent; color: var(--text); padding: 6px 10px;
-      font-size: 13px; cursor: pointer; font-weight: 600;
+      font-size: 0.85rem; cursor: pointer; font-weight: 600;
     }
     .seg button.active { background: var(--primary); color: #fff; }
     .icon-btn { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
     .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .chip {
       border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-      border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600;
+      border-radius: 999px; padding: 5px 11px; font-size: 0.82rem; font-weight: 600;
       display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer;
     }
     .chip.active { background: var(--text); color: var(--surface); border-color: var(--text); }
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     main { max-width: 780px; margin: 0 auto; padding: 12px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
       padding: 12px; margin-bottom: 10px; box-shadow: var(--shadow);
     }
     .event { display: flex; gap: 10px; align-items: flex-start; border-left: 4px solid var(--primary); }
-    .event-time { min-width: 52px; font-weight: 700; font-size: 14px; padding-top: 2px; }
+    .event-time { min-width: 58px; font-weight: 700; font-size: 0.95rem; padding-top: 2px; }
     .event-body { flex: 1; min-width: 0; }
-    .event-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .event-meta { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .event-title { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .event-meta { font-size: 0.82rem; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
     .btn {
       border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-      border-radius: 10px; padding: 7px 11px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
+      border-radius: 10px; padding: 7px 11px; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none;
     }
     .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn.line { background: var(--line); color: #fff; border-color: var(--line); }
     .btn.danger { color: var(--danger); }
     .fg { margin-bottom: 10px; }
-    .fg label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .fg label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
     .fc {
       width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      border-radius: 10px; padding: 9px 11px; font-size: 14px;
+      border-radius: 10px; padding: 9px 11px; font-size: 0.95rem;
     }
     .fab {
-      position: fixed; right: 18px; bottom: 78px; width: 56px; height: 56px; border-radius: 50%;
+      position: fixed; right: 18px; bottom: 82px; width: 56px; height: 56px; border-radius: 50%;
       border: 0; background: var(--primary); color: #fff; font-size: 28px; box-shadow: 0 6px 18px rgba(0,0,0,0.25);
       cursor: pointer; z-index: 25;
     }
@@ -109,14 +112,14 @@
       display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
     }
     nav.bottom button {
-      border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
+      border: 0; background: transparent; color: var(--muted); font-size: 0.82rem; font-weight: 700;
       display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
     }
     nav.bottom button.active { color: var(--primary); }
     .toast {
-      position: fixed; left: 50%; top: 68px; transform: translateX(-50%); z-index: 50;
+      position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 50;
       background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 999px;
-      font-size: 13px; font-weight: 600; display: none; max-width: 92vw; text-align: center;
+      font-size: 0.85rem; font-weight: 600; display: none; max-width: 92vw; text-align: center;
     }
     .modal-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 40;
@@ -129,9 +132,15 @@
     }
     .chat-list { display: flex; flex-direction: column; gap: 8px; }
     .msg { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
-    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .msg-meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 3px; }
     .member-row, .preset-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
     .member-row:last-child, .preset-row:last-child { border-bottom: 0; }
+    .size-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .size-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 10px; padding: 8px 4px; font-weight: 700; cursor: pointer; font-size: 0.85rem;
+    }
+    .size-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
   </style>
 </head>
 <body>
@@ -182,11 +191,11 @@
       </div>
       <div class="row" style="gap:8px; margin-bottom:10px;">
         <div style="flex:1;">
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600;">日付</label>
+          <label style="display:block;font-size:0.82rem;color:var(--muted);margin-bottom:4px;font-weight:600;">日付</label>
           <input id="evDate" type="date" class="fc">
         </div>
-        <div style="width:120px;">
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600;">時刻</label>
+        <div style="width:128px;">
+          <label style="display:block;font-size:0.82rem;color:var(--muted);margin-bottom:4px;font-weight:600;">時刻</label>
           <input id="evTime" type="time" class="fc">
         </div>
       </div>
@@ -212,15 +221,23 @@
   <script>
     const SUPABASE_CONFIG = {
       url: "https://pcleohcunlpzmmglsoyc.supabase.co",
-      key: "sb_publishable_gHRnuaiv8vjkZcOY3LLn6Q_qKZnNgbR",
+      key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjbGVvaGN1bmxwem1tZ2xzb3ljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Mjg5NjAsImV4cCI6MjExNDAwNDk2MH0.jEdSHSkzI3L8aBWJKGz0PkvbWFMzgvnIvG2IVFLpbrg",
       table: "family_state",
       defaultRoom: "yamakido-home-2026"
     };
 
-    const STORAGE_KEY = "yamakido_pwa_state_v81";
+    const FONT_SCALES = {
+      sm: { label: "小", scale: 0.9 },
+      md: { label: "標準", scale: 1 },
+      lg: { label: "大", scale: 1.15 },
+      xl: { label: "特大", scale: 1.3 }
+    };
+
+    const STORAGE_KEY = "yamakido_pwa_state_v82";
     const DEFAULT_STATE = {
       roomId: SUPABASE_CONFIG.defaultRoom,
       updatedAt: new Date().toISOString(),
+      ui: { fontSize: "md", theme: "light" },
       members: [
         { id: "papa", name: "パパ", color: "#0f766e" },
         { id: "mama", name: "ママ", color: "#e11d48" },
@@ -257,10 +274,21 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(DEFAULT_STATE);
-        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          ui: { ...DEFAULT_STATE.ui, ...(parsed.ui || {}) }
+        };
       } catch {
         return structuredClone(DEFAULT_STATE);
       }
+    }
+
+    function applyUI() {
+      const sizeKey = FONT_SCALES[state.ui?.fontSize] ? state.ui.fontSize : "md";
+      document.documentElement.style.setProperty("--font-scale", String(FONT_SCALES[sizeKey].scale));
+      document.documentElement.dataset.theme = state.ui?.theme === "dark" ? "dark" : "light";
     }
 
     function saveLocal() {
@@ -300,8 +328,14 @@
       if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
         const remote = rows[0].payload;
         if (!state.updatedAt || (rows[0].updated_at && rows[0].updated_at > state.updatedAt)) {
-          state = { ...structuredClone(DEFAULT_STATE), ...remote, roomId: state.roomId };
+          state = {
+            ...structuredClone(DEFAULT_STATE),
+            ...remote,
+            ui: { ...DEFAULT_STATE.ui, ...(remote.ui || {}) },
+            roomId: state.roomId
+          };
           saveLocal();
+          applyUI();
         }
       }
       setSyncBadge(true, "🟢 同期OK");
@@ -322,11 +356,8 @@
 
     async function syncNow(pushFirst = false) {
       try {
-        if (pushFirst) {
-          await pushToCloud();
-        } else {
-          await pullFromCloud();
-        }
+        if (pushFirst) await pushToCloud();
+        else await pullFromCloud();
         render();
       } catch (err) {
         console.warn("Supabase sync error:", err);
@@ -433,10 +464,21 @@
 
     function renderSettings() {
       const app = document.getElementById("app");
+      const currentSize = FONT_SCALES[state.ui?.fontSize] ? state.ui.fontSize : "md";
       app.innerHTML = `
         <div class="card">
+          <div style="font-weight:700;margin-bottom:4px;">🔤 文字サイズ変更</div>
+          <div style="font-size:0.82rem;color:var(--muted);">画面全体の文字サイズを切り替えられます。</div>
+          <div class="size-grid">
+            ${Object.entries(FONT_SCALES).map(([k, cfg]) =>
+              `<button type="button" class="size-btn ${currentSize === k ? "active" : ""}" onclick="setFontSize('${k}')">${cfg.label}</button>`
+            ).join("")}
+          </div>
+        </div>
+
+        <div class="card">
           <div style="font-weight:700;margin-bottom:4px;">☁️ クラウド共有設定 (Supabase)</div>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">同じルームID（合言葉）を入れた家族のiPhone同士で同期されます。</div>
+          <div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">同じルームID（合言葉）を入れた家族のiPhone同士で同期されます。</div>
           <div class="row">
             <input id="roomInput" class="fc" style="flex:1;" value="${state.roomId || SUPABASE_CONFIG.defaultRoom}">
             <button class="btn primary" id="saveRoomBtn">反映&同期</button>
@@ -466,7 +508,7 @@
             <div class="preset-row">
               <div>
                 <div><strong>${p.pinned ? "★ " : ""}${p.title}</strong></div>
-                <div style="font-size:12px;color:var(--muted);">${p.place ? "📍 " + p.place : ""} ${p.tel ? "📞 " + p.tel : ""}</div>
+                <div style="font-size:0.8rem;color:var(--muted);">${p.place ? "📍 " + p.place : ""} ${p.tel ? "📞 " + p.tel : ""}</div>
               </div>
               <div class="row">
                 <button class="btn" onclick="togglePreset(${idx})">${p.pinned ? "解除" : "固定"}</button>
@@ -495,6 +537,15 @@
       };
     }
 
+    window.setFontSize = async (key) => {
+      if (!FONT_SCALES[key]) return;
+      state.ui = { ...(state.ui || {}), fontSize: key };
+      applyUI();
+      saveLocal();
+      renderSettings();
+      showToast(`文字サイズを「${FONT_SCALES[key].label}」に変更`);
+      try { await pushToCloud(); } catch {}
+    };
     window.changeMemberColor = async (idx, color) => {
       state.members[idx].color = color;
       renderFilters();
@@ -551,6 +602,7 @@
     };
 
     function render() {
+      applyUI();
       document.getElementById("dateLabel").textContent = formatJPDate(currentDate);
       renderFilters();
       if (currentTab === "schedule") renderSchedule();
@@ -619,11 +671,15 @@
     };
 
     document.getElementById("syncBtn").onclick = () => syncNow(false);
-    document.getElementById("themeBtn").onclick = () => {
-      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
+    document.getElementById("themeBtn").onclick = async () => {
+      const next = state.ui?.theme === "dark" ? "light" : "dark";
+      state.ui = { ...(state.ui || {}), theme: next };
+      applyUI();
+      saveLocal();
+      try { await pushToCloud(); } catch {}
     };
 
+    applyUI();
     render();
     syncNow(false);
   </script>
