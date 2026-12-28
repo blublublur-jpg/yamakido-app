@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>山木戸家ファミリーダッシュボード v8</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #eef2f6;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #0f766e;
+    --primary-soft: rgba(15, 118, 110, 0.12);
+    --accent: #f59e0b;
+    --danger: #ef4444;
+    --nav: #1d4ed8;
+    --search: #0284c7;
+    --tel: #0f766e;
+    --line: #06c755;
+    --shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #151e32;
+    --surface-2: #243049;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #2a3854;
+    --primary: #14b8a6;
+    --primary-soft: rgba(20, 184, 166, 0.18);
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 72px;
+    font-size: 13px;
+  }
+
+  /* Compact Header */
+  .header {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+  }
+  .h-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 5px;
+  }
+  .h-title { font-size: 14px; font-weight: 800; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+  .sync-badge {
+    font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted); cursor: pointer;
+  }
+  .h-actions { display: flex; gap: 4px; align-items: center; }
+  .seg {
+    display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  }
+  .seg button.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
+  .btn-sm {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .h-sub {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .date-label { font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .filter-strip {
+    display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  }
+  .filter-strip::-webkit-scrollbar { display: none; }
+  .f-chip {
+    flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  }
+  .f-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  .main { max-width: 600px; margin: 0 auto; padding: 8px 10px; touch-action: pan-y; }
+
+  /* Day Timeline */
+  .timeline { position: relative; padding-left: 48px; }
+  .timeline::before {
+    content: ""; position: absolute; left: 42px; top: 4px; bottom: 4px;
+    width: 2px; background: var(--border);
+  }
+  .now-line {
+    display: flex; align-items: center; gap: 6px; margin: 4px 0 6px -48px;
+    color: var(--danger); font-size: 10px; font-weight: 800;
+  }
+  .now-line::after { content: ""; flex: 1; height: 1.5px; background: var(--danger); }
+  .tl-item { position: relative; margin-bottom: 6px; }
+  .tl-time {
+    position: absolute; left: -48px; top: 7px; width: 38px;
+    text-align: right; font-size: 11px; font-weight: 800; color: var(--muted);
+  }
+  .tl-node {
+    position: absolute; left: -10px; top: 11px; width: 9px; height: 9px;
+    border-radius: 50%; border: 2px solid var(--surface);
+  }
+  .ev-card {
+    background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--primary);
+    border-radius: 10px; padding: 7px 9px; box-shadow: var(--shadow);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer;
+  }
+  .ev-card.next { border-color: var(--primary); background: var(--primary-soft); }
+  .ev-main { min-width: 0; flex: 1; }
+  .ev-title-row { display: flex; align-items: center; gap: 5px; }
+  .ev-title { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .next-tag {
+    font-size: 9px; font-weight: 800; background: var(--primary); color: #fff;
+    padding: 1px 5px; border-radius: 4px; flex-shrink: 0;
+  }
+  .ev-meta {
+    display: flex; align-items: center; gap: 4px; margin-top: 2px;
+    font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .m-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .icon-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .ico-btn {
+    width: 28px; height: 28px; border-radius: 7px; border: none; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    text-decoration: none; font-size: 12px; cursor: pointer;
+  }
+  .ico-nav { background: var(--nav); }
+  .ico-search { background: var(--search); }
+  .ico-tel { background: var(--tel); }
+  .ico-line { background: var(--line); }
+
+  /* Week 7-day Agenda */
+  .wk-row {
+    display: grid; grid-template-columns: 52px 1fr; gap: 6px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 8px; margin-bottom: 5px; align-items: start;
+  }
+  .wk-row.today { border-color: var(--primary); }
+  .wk-date { font-size: 11px; font-weight: 800; cursor: pointer; padding-top: 2px; }
+  .wk-date span { display: block; font-size: 10px; color: var(--muted); }
+  .wk-events { display: flex; flex-direction: column; gap: 3px; }
+  .wk-ev {
+    display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700;
+    padding: 2px 4px; border-radius: 6px; background: var(--surface-2); cursor: pointer;
+  }
+  .wk-ev-time { font-size: 10px; color: var(--muted); font-weight: 800; flex-shrink: 0; }
+  .wk-ev-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Month Grid + Agenda */
+  .m-head, .m-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .m-head div { text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); padding: 2px 0; }
+  .m-cell {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    min-height: 52px; padding: 2px; cursor: pointer; overflow: hidden;
+  }
+  .m-cell.other { opacity: 0.35; }
+  .m-cell.sel { border: 1.5px solid var(--primary); }
+  .m-day { font-size: 10px; font-weight: 800; }
+  .m-bar {
+    font-size: 8px; color: #fff; border-radius: 3px; padding: 0 2px; margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .m-more { font-size: 8px; color: var(--muted); font-weight: 700; }
+  .m-agenda { margin-top: 8px; }
+  .m-agenda-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 12px; font-weight: 800; }
+
+  /* Chat & Settings */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  .chat-msgs { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; margin-bottom: 8px; }
+  .msg { max-width: 82%; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); font-size: 12px; }
+  .msg.me { background: var(--primary); color: #fff; align-self: flex-end; }
+  .msg-meta { font-size: 9px; opacity: 0.75; margin-bottom: 2px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); gap: 6px; }
+  .row-between:last-child { border-bottom: none; }
+
+  /* Bottom Nav & FAB */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    padding: 4px 0 max(4px, env(safe-area-inset-bottom));
+  }
+  .bottom-nav button {
+    border: none; background: transparent; color: var(--muted); font-size: 10px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer;
+  }
+  .bottom-nav button.active { color: var(--primary); }
+  .fab {
+    position: fixed; right: 14px; bottom: 62px; z-index: 35;
+    width: 48px; height: 48px; border-radius: 50%; border: none;
+    background: var(--primary); color: #fff; font-size: 24px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(15, 118, 110, 0.35); cursor: pointer;
+  }
+
+  /* Modal & Prediction Chips */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.55);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .backdrop.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;
+    background: var(--surface); border-radius: 18px 18px 0 0; padding: 14px 14px 24px;
+  }
+  .fg { margin-bottom: 8px; }
+  .fg label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+  .fc {
+    width: 100%; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); border-radius: 8px; padding: 8px; font-size: 13px;
+  }
+  .predict-bar {
+    display: flex; gap: 5px; overflow-x: auto; padding: 4px 0 2px; scrollbar-width: none;
+  }
+  .predict-bar::-webkit-scrollbar { display: none; }
+  .predict-chip {
+    flex: 0 0 auto; border: 1px solid var(--primary); background: var(--primary-soft);
+    color: var(--primary); border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 800;
+    cursor: pointer; white-space: nowrap;
+  }
+  .m-checks { display: flex; flex-wrap: wrap; gap: 5px; }
+  .m-pill {
+    border: 1.5px solid var(--border); border-radius: 999px; padding: 4px 10px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .m-pill.sel { color: #fff; border-color: transparent; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sheet-foot { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-primary {
+    flex: 1; border: none; background: var(--primary); color: #fff;
+    padding: 10px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .btn-danger {
+    border: none; background: rgba(239,68,68,0.14); color: var(--danger);
+    padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .scope-opt {
+    display: block; width: 100%; text-align: left; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; font-weight: 700; margin-bottom: 6px; cursor: pointer;
+  }
+  .toast {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100;
+    background: #0f172a; color: #fff; padding: 6px 14px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<header class="header">
+  <div class="h-top">
+    <div class="h-title">
+      🏠 山木戸家
+      <span class="sync-badge" id="syncBadge" title="タップしてクラウドから再取得">⏳ 接続中</span>
+    </div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="day" class="active">日</button>
+      <button data-mode="week">週</button>
+      <button data-mode="month">月</button>
+    </div>
+    <div class="h-actions">
+      <button class="btn-sm" id="todayBtn">今日</button>
+      <button class="btn-sm" id="syncBtn" title="最新データを取得">↻</button>
+      <button class="btn-sm" id="themeBtn">🌙</button>
+    </div>
+  </div>
+  <div class="h-sub">
+    <div class="date-label" id="dateLabel"></div>
+    <div class="filter-strip" id="filterStrip"></div>
+  </div>
+</header>
+
+<main class="main" id="swipeArea">
+  <section id="tab-schedule"></section>
+
+  <section id="tab-chat" class="hidden">
+    <div class="card">
+      <div class="row-between" style="padding-top:0;">
+        <strong>💬 家族チャット</strong>
+        <select class="btn-sm" id="chatSender"></select>
+      </div>
+      <div class="chat-msgs" id="chatMsgs"></div>
+      <div style="display:flex;gap:5px;">
+        <input class="fc" id="chatInput" placeholder="連絡を入力…">
+        <button class="btn-primary" style="flex:0 0 64px;" id="chatSend">送信</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px;">☁️ クラウド共有設定（Supabase）</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">同じルームID（合言葉）を入れた家族のiPhone同士で同期されます。</div>
+      <div style="display:flex;gap:5px;">
+        <input class="fc" id="roomIdInput" placeholder="例：yamakido-home-2026">
+        <button class="btn-sm" id="saveRoomBtn" style="white-space:nowrap;">反映＆同期</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px;">🎨 家族メンバー管理＆カラー</div>
+      <div id="memberList"></div>
+      <div style="display:flex;gap:5px;margin-top:8px;">
+        <input class="fc" id="newMemberName" placeholder="メンバー追加（例：じいじ）">
+        <input type="color" id="newMemberColor" value="#10b981" style="width:42px;height:34px;border:none;background:none;">
+        <button class="btn-sm" id="addMemberBtn">追加</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px;">📒 予測変換・電話帳（過去入力の再利用）</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">予定を保存すると自動でここに追加されます。★でよく使う候補に固定できます。</div>
+      <div id="presetList"></div>
+    </div>
+
+    <div class="card">
+      <button class="btn-sm" id="resetDemoBtn" style="width:100%;padding:8px;">初期デモデータを再読み込み（クラウドにも反映）</button>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fabAdd">＋</button>
+
+<nav class="bottom-nav">
+  <button data-tab="schedule" class="active"><span>📅</span>予定</button>
+  <button data-tab="chat"><span>💬</span>チャット</button>
+  <button data-tab="settings"><span>⚙️</span>設定</button>
+</nav>
+
+<!-- Event Edit / Add Sheet -->
+<div class="backdrop" id="eventModal">
+  <div class="sheet">
+    <div class="row-between" style="padding-top:0;margin-bottom:8px;">
+      <strong id="modalTitle">予定を追加</strong>
+      <button class="btn-sm" id="closeEventModal">✕</button>
+    </div>
+    <div class="fg">
+      <label>タイトル（入力すると予測変換が出ます）</label>
+      <input class="fc" id="fTitle" placeholder="例：出張、小児科、買い出し">
+      <div class="predict-bar" id="predictBar"></div>
+    </div>
+    <div class="grid2">
+      <div class="fg"><label>日付</label><input type="date" class="fc" id="fDate"></div>
+      <div class="fg"><label>時間</label><input type="time" class="fc" id="fTime"></div>
+    </div>
+    <div class="fg">
+      <label>対象メンバー（複数選択可）</label>
+      <div class="m-checks" id="fMembers"></div>
+    </div>
+    <div class="grid2">
+      <div class="fg">
+        <label>重要度</label>
+        <select class="fc" id="fPriority">
+          <option value="2">普通</option>
+          <option value="1">★ 重要</option>
+          <option value="3">メモ</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>定例くり返し</label>
+        <select class="fc" id="fRepeat">
+          <option value="none">なし</option>
+          <option value="daily">毎日</option>
+          <option value="weekly">毎週</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg"><label>場所（🚗ルート・🔎詳細に連携）</label><input class="fc" id="fLocation" placeholder="例：広島駅 / 宇都宮市役所"></div>
+    <div class="grid2">
+      <div class="fg"><label>電話番号（📞発信）</label><input type="tel" class="fc" id="fPhone" placeholder="028-xxx-xxxx"></div>
+      <div class="fg"><label>メモ</label><input class="fc" id="fMemo" placeholder="持ち物など"></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-danger hidden" id="deleteEventBtn">削除</button>
+      <button class="btn-primary" id="saveEventBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Outlook-style Recurring Scope Sheet -->
+<div class="backdrop" id="scopeModal">
+  <div class="sheet">
+    <div class="row-between" style="padding-top:0;margin-bottom:8px;">
+      <strong id="scopeTitle">定例スケジュールの反映範囲</strong>
+      <button class="btn-sm" id="closeScopeModal">✕</button>
+    </div>
+    <button class="scope-opt" data-scope="single">この予定のみ</button>
+    <button class="scope-opt" data-scope="following">この予定以降すべて</button>
+    <button class="scope-opt" data-scope="all">すべての予定</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // === Supabase 接続設定 ===
+  var SUPABASE_URL = "https://pcleohcunlpzmmglsoyc.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_gHRnuaiv8vjkZcOY3LLn6Q_qKZnNgbR";
+  var ROOM_KEY = "yamakido_room_id";
+  var FAMILY_ROOM_ID = localStorage.getItem(ROOM_KEY) || "yamakido-home-2026";
+
+  var KEY = 'yamakido_v8';
+  var WD = ['日','月','火','水','木','金','土'];
+  function fmt(d) {
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function addDays(s, n) {
+    var p = s.split('-').map(Number);
+    return fmt(new Date(p[0], p[1]-1, p[2]+n));
+  }
+  function dow(s) {
+    var p = s.split('-').map(Number);
+    return new Date(p[0], p[1]-1, p[2]).getDay();
+  }
+  var TODAY = fmt(new Date());
+
+  function seed() {
+    return {
+      theme: 'light',
+      mode: 'day',
+      selected: TODAY,
+      filters: [],
+      members: [
+        { id: 'papa', name: 'パパ', color: '#0f766e' },
+        { id: 'mama', name: 'ママ', color: '#e11d48' },
+        { id: 'yuuri', name: '悠浬', color: '#2563eb' },
+        { id: 'shio', name: '志緒', color: '#f59e0b' },
+        { id: 'akari', name: '朱莉', color: '#8b5cf6' }
+      ],
+      presets: [
+        { id: 'pr_1', title: '広島出張', members: ['papa'], priority: 1, location: '広島駅', phone: '', memo: '新幹線チケット・PC充電器', pinned: true, count: 5 },
+        { id: 'pr_2', title: '小児科 受診', members: ['mama','akari'], priority: 1, location: '宇都宮市役所', phone: '028-632-2222', memo: '母子手帳・保険証・診察券', pinned: true, count: 4 },
+        { id: 'pr_3', title: 'スーパー買い出し', members: ['papa'], priority: 2, location: '宇都宮駅', phone: '', memo: '牛乳・卵・パン', pinned: false, count: 6 },
+        { id: 'pr_4', title: 'サイゼリヤ外食', members: ['papa','mama','yuuri','shio','akari'], priority: 2, location: 'サイゼリヤ 宇都宮元今泉店', phone: '', memo: '', pinned: false, count: 3 }
+      ],
+      events: [
+        { id: 'e1', title: '燃えるゴミの日', date: TODAY, time: '07:30', members: ['papa','mama'], priority: 2, repeat: 'weekly', location: '', phone: '', memo: '', exceptions: {} },
+        { id: 'e2', title: '保育園 朝送り', date: TODAY, time: '08:15', members: ['mama','yuuri','shio'], priority: 1, repeat: 'daily', location: '戸祭小学校', phone: '028-622-0000', memo: '連絡帳・着替え', exceptions: {} },
+        { id: 'e3', title: '小児科 定期健診', date: TODAY, time: '15:30', members: ['mama','akari'], priority: 1, repeat: 'none', location: '宇都宮市役所', phone: '028-632-2222', memo: '母子手帳', exceptions: {} },
+        { id: 'e4', title: 'スーパー買い出し', date: TODAY, time: '17:45', members: ['papa'], priority: 2, repeat: 'none', location: '宇都宮駅', phone: '', memo: '牛乳・卵', exceptions: {} },
+        { id: 'e5', title: 'スイミング体験', date: addDays(TODAY,1), time: '16:00', members: ['papa','mama','yuuri','shio'], priority: 1, repeat: 'none', location: '宇都宮市立中央図書館', phone: '028-636-0231', memo: '水着', exceptions: {} },
+        { id: 'e6', title: 'サイゼリヤ外食', date: addDays(TODAY,2), time: '18:00', members: ['papa','mama','yuuri','shio','akari'], priority: 2, repeat: 'none', location: 'サイゼリヤ 宇都宮元今泉店', phone: '', memo: '', exceptions: {} },
+        { id: 'e7', title: '大掃除', date: addDays(TODAY,3), time: '09:30', members: ['papa','mama'], priority: 2, repeat: 'none', location: '', phone: '', memo: '窓・換気扇', exceptions: {} },
+        { id: 'e8', title: '初詣', date: addDays(TODAY,5), time: '11:00', members: ['papa','mama','yuuri','shio','akari'], priority: 1, repeat: 'none', location: '二荒山神社', phone: '', memo: '防寒対策', exceptions: {} }
+      ],
+      chats: [
+        { id: 'c1', sender: 'mama', text: '今日の夕方、牛乳と卵お願い！', time: '08:15' },
+        { id: 'c2', sender: 'papa', text: '了解、帰りに寄るね', time: '08:18' }
+      ]
+    };
+  }
+
+  var state = load();
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      return raw ? Object.assign(seed(), JSON.parse(raw)) : seed();
+    } catch (e) { return seed(); }
+  }
+
+  function setSyncBadge(text, color) {
+    var b = document.getElementById('syncBadge');
+    if (!b) return;
+    b.textContent = text;
+    b.style.color = color || 'var(--muted)';
+  }
+
+  // ローカル保存＋クラウド保存
+  var saveTimer = null;
+  function save(skipCloud) {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (skipCloud) return;
+    if (saveTimer) clearTimeout(saveTimer);
+    setSyncBadge('🟡 同期中…', '#f59e0b');
+    saveTimer = setTimeout(function() {
+      pushCloudState(state);
+    }, 300);
+  }
+
+  async function pullCloudState(showToast) {
+    setSyncBadge('🟡 読込中…', '#f59e0b');
+    try {
+      var res = await fetch(
+        SUPABASE_URL + '/rest/v1/family_state?room_id=eq.' + encodeURIComponent(FAMILY_ROOM_ID) + '&select=data,updated_at',
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: 'Bearer ' + SUPABASE_KEY
+          }
+        }
+      );
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var rows = await res.json();
+      if (rows && rows[0] && rows[0].data) {
+        // 表示モードやテーマは端末ごとに維持しつつ、共有データを反映
+        var keepTheme = state.theme, keepMode = state.mode, keepSel = state.selected, keepFilters = state.filters;
+        state = Object.assign(seed(), rows[0].data, {
+          theme: keepTheme,
+          mode: keepMode,
+          selected: keepSel,
+          filters: keepFilters
+        });
+        save(true);
+        render();
+        setSyncBadge('🟢 同期OK', '#0f766e');
+        if (showToast) toast('最新データを受信しました');
+      } else {
+        // 初回：クラウドにまだデータが無ければ今の初期データをアップロード
+        await pushCloudState(state);
+        if (showToast) toast('クラウドに初期データを作成しました');
+      }
+    } catch (e) {
+      console.error(e);
+      setSyncBadge('🔴 オフライン', '#ef4444');
+      if (showToast) toast('通信エラー：オフライン動作中');
+    }
+  }
+
+  async function pushCloudState(data) {
+    try {
+      var res = await fetch(SUPABASE_URL + '/rest/v1/family_state', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify([{
+          room_id: FAMILY_ROOM_ID,
+          data: {
+            members: data.members,
+            presets: data.presets,
+            events: data.events,
+            chats: data.chats
+          },
+          updated_at: new Date().toISOString()
+        }])
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      setSyncBadge('🟢 同期OK', '#0f766e');
+    } catch (e) {
+      console.error(e);
+      setSyncBadge('🔴 保存失敗', '#ef4444');
+    }
+  }
+
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    setTimeout(function(){ el.classList.remove('show'); }, 1600);
+  }
+  function memberOf(id) {
+    for (var i=0;i<state.members.length;i++) if (state.members[i].id===id) return state.members[i];
+    return { id:id, name:id, color:'#64748b' };
+  }
+
+  function eventsOn(dateStr) {
+    var out = [], d = dow(dateStr);
+    for (var i=0;i<state.events.length;i++) {
+      var ev = state.events[i];
+      if (ev.until && dateStr > ev.until) continue;
+      var ex = ev.exceptions && ev.exceptions[dateStr];
+      if (ex && ex.deleted) continue;
+      var ok = false;
+      if (ev.repeat === 'none') ok = ev.date === dateStr;
+      else if (ev.repeat === 'daily') ok = dateStr >= ev.date;
+      else if (ev.repeat === 'weekly') ok = dateStr >= ev.date && dow(ev.date) === d;
+      if (!ok) continue;
+      out.push(Object.assign({}, ev, ex || {}, { instanceDate: dateStr, isRec: ev.repeat !== 'none' }));
+    }
+    out.sort(function(a,b){ return (a.time||'99:99').localeCompare(b.time||'99:99'); });
+    return out;
+  }
+
+  function learnPreset(payload) {
+    var title = payload.title.trim();
+    if (!title) return;
+    var found = null;
+    for (var i=0;i<state.presets.length;i++) {
+      if (state.presets[i].title === title) { found = state.presets[i]; break; }
+    }
+    if (found) {
+      found.location = payload.location || found.location;
+      found.phone = payload.phone || found.phone;
+      found.memo = payload.memo || found.memo;
+      found.members = payload.members.slice();
+      found.priority = payload.priority;
+      found.count = (found.count || 1) + 1;
+    } else {
+      state.presets.unshift({
+        id: 'pr_' + Date.now(),
+        title: title,
+        members: payload.members.slice(),
+        priority: payload.priority,
+        location: payload.location,
+        phone: payload.phone,
+        memo: payload.memo,
+        pinned: false,
+        count: 1
+      });
+    }
+  }
+
+  function render() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    var roomInp = document.getElementById('roomIdInput');
+    if (roomInp && !roomInp.value) roomInp.value = FAMILY_ROOM_ID;
+
+    var segBtns = document.querySelectorAll('#modeSeg button');
+    for (var i=0;i<segBtns.length;i++) segBtns[i].classList.toggle('active', segBtns[i].dataset.mode === state.mode);
+
+    var p = state.selected.split('-').map(Number);
+    document.getElementById('dateLabel').textContent = state.mode === 'month'
+      ? (p[0]+'/'+p[1]) : (p[1]+'/'+p[2]+'('+WD[dow(state.selected)]+')');
+
+    // Filter strip
+    var fHtml = '<button class="f-chip '+(state.filters.length===0?'active':'')+'" data-id="ALL">全員</button>';
+    state.members.forEach(function(m){
+      var act = state.filters.indexOf(m.id)>=0;
+      fHtml += '<button class="f-chip '+(act?'active':'')+'" data-id="'+m.id+'"><span class="dot" style="background:'+(act?'#fff':m.color)+'"></span>'+m.name+'</button>';
+    });
+    var fStrip = document.getElementById('filterStrip');
+    fStrip.innerHTML = fHtml;
+    Array.prototype.forEach.call(fStrip.querySelectorAll('button'), function(b){
+      b.onclick = function(){
+        var id = b.dataset.id;
+        if (id==='ALL') state.filters=[];
+        else { var idx=state.filters.indexOf(id); if(idx>=0) state.filters.splice(idx,1); else state.filters.push(id); }
+        save(true); render();
+      };
+    });
+
+    var sec = document.getElementById('tab-schedule');
+    if (state.mode === 'day') renderDay(sec);
+    else if (state.mode === 'week') renderWeek(sec);
+    else renderMonth(sec);
+
+    renderChat();
+    renderSettings();
+  }
+
+  function matchFilter(ev) {
+    if (!state.filters.length) return true;
+    return ev.members.some(function(id){ return state.filters.indexOf(id)>=0; });
+  }
+
+  function actionIcons(ev) {
+    var h = '<div class="icon-actions" onclick="event.stopPropagation()">';
+    if (ev.location) {
+      var q = encodeURIComponent(ev.location);
+      h += '<a class="ico-btn ico-nav" title="ルート" href="https://www.google.com/maps/dir/?api=1&destination='+q+'" target="_blank" rel="noopener">🚗</a>';
+      h += '<a class="ico-btn ico-search" title="詳細" href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener">🔎</a>';
+    }
+    if (ev.phone) {
+      h += '<a class="ico-btn ico-tel" title="電話" href="tel:'+ev.phone.replace(/[^0-9+*#]/g,'')+'">📞</a>';
+    }
+    var txt = encodeURIComponent(ev.instanceDate+' '+(ev.time||'')+' '+ev.title+(ev.location?' @'+ev.location:''));
+    h += '<a class="ico-btn ico-line" title="LINE" href="https://line.me/R/msg/text/?'+txt+'" target="_blank" rel="noopener">💬</a>';
+    return h + '</div>';
+  }
+
+  function renderDay(sec) {
+    var list = eventsOn(state.selected).filter(matchFilter);
+    if (!list.length) {
+      sec.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px 0;">予定なし（＋で追加 / 左右フリックで移動）</div>';
+      return;
+    }
+    var now = new Date();
+    var nowHm = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+    var nextIdx = -1;
+    if (state.selected === TODAY) {
+      for (var i=0;i<list.length;i++) if ((list[i].time||'99:99') >= nowHm) { nextIdx = i; break; }
+    }
+    var insertedNow = false;
+    var html = '<div class="timeline">';
+    list.forEach(function(ev, i){
+      if (state.selected === TODAY && !insertedNow && (ev.time||'99:99') > nowHm) {
+        html += '<div class="now-line">NOW '+nowHm+'</div>';
+        insertedNow = true;
+      }
+      var col = memberOf(ev.members[0]).color;
+      var dots = ev.members.map(function(id){ return '<span class="m-dot" style="background:'+memberOf(id).color+'"></span>'; }).join('');
+      html += '<div class="tl-item"><div class="tl-time">'+(ev.time||'終日')+'</div><div class="tl-node" style="background:'+col+'"></div>'
+        + '<div class="ev-card '+(i===nextIdx?'next':'')+'" style="border-left-color:'+col+'" onclick="window.openEdit(\''+ev.id+'\',\''+ev.instanceDate+'\')">'
+        + '<div class="ev-main"><div class="ev-title-row">'+(i===nextIdx?'<span class="next-tag">NEXT</span>':'')+'<span class="ev-title">'+ev.title+'</span>'+(ev.isRec?'<span style="font-size:10px;">🔁</span>':'')+'</div>'
+        + '<div class="ev-meta">'+dots+(ev.location?'<span>📍'+ev.location+'</span>':'')+(ev.memo?'<span>'+ev.memo+'</span>':'')+'</div></div>'
+        + actionIcons(ev)+'</div></div>';
+    });
+    sec.innerHTML = html + '</div>';
+  }
+
+  function renderWeek(sec) {
+    var start = addDays(state.selected, -dow(state.selected));
+    var html = '';
+    for (var i=0;i<7;i++) {
+      var ds = addDays(start, i);
+      var p = ds.split('-');
+      var evs = eventsOn(ds).filter(matchFilter);
+      html += '<div class="wk-row '+(ds===TODAY?'today':'')+'">'
+        + '<div class="wk-date" onclick="window.jumpDay(\''+ds+'\')">'+Number(p[1])+'/'+Number(p[2])+'<span>'+WD[i]+'</span></div>'
+        + '<div class="wk-events">'+(evs.length ? evs.map(function(ev){
+            return '<div class="wk-ev" onclick="window.openEdit(\''+ev.id+'\',\''+ds+'\')">'
+              + '<span class="m-dot" style="background:'+memberOf(ev.members[0]).color+'"></span>'
+              + '<span class="wk-ev-time">'+(ev.time||'')+'</span>'
+              + '<span class="wk-ev-title">'+ev.title+'</span></div>';
+          }).join('') : '<span style="font-size:10px;color:var(--muted);">—</span>')+'</div></div>';
+    }
+    sec.innerHTML = html;
+  }
+
+  function renderMonth(sec) {
+    var p = state.selected.split('-').map(Number);
+    var y=p[0], m=p[1];
+    var first = new Date(y, m-1, 1);
+    var start = fmt(new Date(y, m-1, 1 - first.getDay()));
+    var html = '<div class="m-head">'+WD.map(function(w){return '<div>'+w+'</div>';}).join('')+'</div><div class="m-grid">';
+    for (var i=0;i<42;i++) {
+      var ds = addDays(start, i);
+      var dm = Number(ds.split('-')[1]);
+      var evs = eventsOn(ds).filter(matchFilter);
+      html += '<div class="m-cell '+(dm!==m?'other':'')+' '+(ds===state.selected?'sel':'')+'" onclick="window.selectDate(\''+ds+'\')">'
+        + '<div class="m-day">'+Number(ds.split('-')[2])+'</div>'
+        + evs.slice(0,3).map(function(ev){ return '<div class="m-bar" style="background:'+memberOf(ev.members[0]).color+'">'+ev.title+'</div>'; }).join('')
+        + (evs.length>3?'<div class="m-more">+'+(evs.length-3)+'</div>':'')+'</div>';
+    }
+    html += '</div>';
+    var selEvs = eventsOn(state.selected).filter(matchFilter);
+    html += '<div class="m-agenda"><div class="m-agenda-head"><span>'+m+'/'+p[2]+'('+WD[dow(state.selected)]+')</span>'
+      + '<button class="btn-sm" onclick="window.jumpDay(\''+state.selected+'\')">日表示で詳しく ›</button></div>';
+    html += selEvs.length ? selEvs.map(function(ev){
+      var col = memberOf(ev.members[0]).color;
+      return '<div class="ev-card" style="border-left-color:'+col+';margin-bottom:5px;" onclick="window.openEdit(\''+ev.id+'\',\''+ev.instanceDate+'\')">'
+        + '<div class="ev-main"><div class="ev-title">'+(ev.time||'')+' '+ev.title+'</div></div>'+actionIcons(ev)+'</div>';
+    }).join('') : '<div style="font-size:11px;color:var(--muted);">予定なし</div>';
+    sec.innerHTML = html + '</div>';
+  }
+
+  window.selectDate = function(ds){ state.selected = ds; save(true); render(); };
+  window.jumpDay = function(ds){ state.selected = ds; state.mode = 'day'; save(true); render(); };
+
+  // Swipe navigation
+  var tx = 0;
+  var swipeArea = document.getElementById('swipeArea');
+  swipeArea.addEventListener('touchstart', function(e){ tx = e.touches[0].clientX; }, {passive:true});
+  swipeArea.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) < 60) return;
+    var diff = state.mode === 'day' ? -1 : state.mode === 'week' ? -7 : -30;
+    state.selected = addDays(state.selected, dx < 0 ? -diff : diff);
+    save(true); render();
+  }, {passive:true});
+
+  // Chat
+  function renderChat() {
+    var sel = document.getElementById('chatSender');
+    var prev = sel.value || (state.members[0] ? state.members[0].id : 'papa');
+    sel.innerHTML = state.members.map(function(m){ return '<option value="'+m.id+'">'+m.name+'</option>'; }).join('');
+    sel.value = prev;
+    document.getElementById('chatMsgs').innerHTML = state.chats.map(function(c){
+      var m = memberOf(c.sender);
+      return '<div class="msg '+(c.sender===sel.value?'me':'')+'"><div class="msg-meta">'+m.name+' '+c.time+'</div>'+c.text+'</div>';
+    }).join('');
+  }
+  document.getElementById('chatSender').onchange = renderChat;
+  document.getElementById('chatSend').onclick = function(){
+    var inp = document.getElementById('chatInput');
+    var v = inp.value.trim(); if(!v) return;
+    var n = new Date();
+    state.chats.push({ id:'c'+Date.now(), sender:document.getElementById('chatSender').value, text:v, time:String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0') });
+    inp.value=''; save(); renderChat();
+  };
+
+  // Settings (Room ID + Members + Presets/Phonebook)
+  document.getElementById('saveRoomBtn').onclick = function(){
+    var v = document.getElementById('roomIdInput').value.trim();
+    if (!v) { toast('合言葉を入力してね'); return; }
+    FAMILY_ROOM_ID = v;
+    localStorage.setItem(ROOM_KEY, v);
+    pullCloudState(true);
+  };
+
+  function renderSettings() {
+    document.getElementById('memberList').innerHTML = state.members.map(function(m){
+      return '<div class="row-between"><div style="display:flex;align-items:center;gap:6px;font-weight:700;">'
+        + '<span class="dot" style="background:'+m.color+';width:12px;height:12px;"></span>'+m.name+'</div>'
+        + '<div style="display:flex;gap:6px;align-items:center;">'
+        + '<input type="color" value="'+m.color+'" onchange="window.setColor(\''+m.id+'\',this.value)">'
+        + (state.members.length>1?'<button class="btn-sm" onclick="window.delMember(\''+m.id+'\')">削除</button>':'')+'</div></div>';
+    }).join('');
+
+    var sorted = state.presets.slice().sort(function(a,b){ return (b.pinned?1:0)-(a.pinned?1:0) || (b.count||0)-(a.count||0); });
+    document.getElementById('presetList').innerHTML = sorted.map(function(pr){
+      return '<div class="row-between"><div><div style="font-weight:800;">'+(pr.pinned?'★ ':'')+pr.title+'</div>'
+        + '<div style="font-size:10px;color:var(--muted);">'+(pr.location?'📍'+pr.location+' ':'')+(pr.phone?'📞'+pr.phone:'')+'</div></div>'
+        + '<div style="display:flex;gap:4px;">'
+        + '<button class="btn-sm" onclick="window.togglePin(\''+pr.id+'\')">'+(pr.pinned?'解除':'固定')+'</button>'
+        + '<button class="btn-sm" onclick="window.delPreset(\''+pr.id+'\')">削除</button></div></div>';
+    }).join('');
+  }
+  window.setColor = function(id,c){ var m=memberOf(id); m.color=c; save(); render(); };
+  window.delMember = function(id){ state.members=state.members.filter(function(m){return m.id!==id;}); save(); render(); };
+  window.togglePin = function(id){ var p=state.presets.find(function(x){return x.id===id;}); if(p)p.pinned=!p.pinned; save(); renderSettings(); };
+  window.delPreset = function(id){ state.presets=state.presets.filter(function(x){return x.id!==id;}); save(); renderSettings(); };
+
+  document.getElementById('addMemberBtn').onclick = function(){
+    var inp = document.getElementById('newMemberName');
+    var name = inp.value.trim(); if(!name) return;
+    state.members.push({ id:'m_'+Date.now(), name:name, color:document.getElementById('newMemberColor').value });
+    inp.value=''; save(); render(); toast('追加しました');
+  };
+  document.getElementById('resetDemoBtn').onclick = function(){ state = seed(); save(); render(); toast('リセットしました'); };
+
+  // Event Modal + Prediction
+  var editId=null, editDate=null, modalMembers=['papa'], pendingScopeAction=null;
+  var fTitle = document.getElementById('fTitle');
+
+  function renderPredict() {
+    var q = fTitle.value.trim().toLowerCase();
+    var cands = state.presets.filter(function(pr){
+      return !q || pr.title.toLowerCase().indexOf(q)>=0 || (pr.location||'').toLowerCase().indexOf(q)>=0;
+    }).sort(function(a,b){ return (b.pinned?1:0)-(a.pinned?1:0) || (b.count||0)-(a.count||0); }).slice(0,6);
+    var bar = document.getElementById('predictBar');
+    bar.innerHTML = cands.map(function(pr){
+      return '<button type="button" class="predict-chip" data-id="'+pr.id+'">'+(pr.pinned?'★ ':'')+pr.title+'</button>';
+    }).join('');
+    Array.prototype.forEach.call(bar.querySelectorAll('button'), function(b){
+      b.onclick = function(){
+        var pr = state.presets.find(function(x){return x.id===b.dataset.id;});
+        if (!pr) return;
+        fTitle.value = pr.title;
+        document.getElementById('fLocation').value = pr.location || '';
+        document.getElementById('fPhone').value = pr.phone || '';
+        document.getElementById('fMemo').value = pr.memo || '';
+        document.getElementById('fPriority').value = String(pr.priority || 2);
+        modalMembers = (pr.members && pr.members.length) ? pr.members.slice() : ['papa'];
+        renderModalMembers();
+        toast('候補を反映しました');
+      };
+    });
+  }
+  fTitle.oninput = renderPredict;
+
+  function renderModalMembers() {
+    var box = document.getElementById('fMembers');
+    box.innerHTML = state.members.map(function(m){
+      var sel = modalMembers.indexOf(m.id)>=0;
+      return '<div class="m-pill '+(sel?'sel':'')+'" style="'+(sel?'background:'+m.color:'')+'" data-id="'+m.id+'">'+m.name+'</div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.m-pill'), function(p){
+      p.onclick = function(){
+        var id = p.dataset.id, idx = modalMembers.indexOf(id);
+        if (idx>=0) { if(modalMembers.length>1) modalMembers.splice(idx,1); }
+        else modalMembers.push(id);
+        renderModalMembers();
+      };
+    });
+  }
+
+  document.getElementById('fabAdd').onclick = function(){
+    editId=null; editDate=null;
+    document.getElementById('modalTitle').textContent='予定を追加';
+    fTitle.value='';
+    document.getElementById('fDate').value=state.selected;
+    document.getElementById('fTime').value='10:00';
+    document.getElementById('fPriority').value='2';
+    document.getElementById('fRepeat').value='none';
+    document.getElementById('fLocation').value='';
+    document.getElementById('fPhone').value='';
+    document.getElementById('fMemo').value='';
+    document.getElementById('deleteEventBtn').classList.add('hidden');
+    modalMembers=[state.members[0].id];
+    renderModalMembers(); renderPredict();
+    document.getElementById('eventModal').classList.add('open');
+  };
+
+  window.openEdit = function(id, ds){
+    var ev = state.events.find(function(e){return e.id===id;}); if(!ev) return;
+    var ex = ev.exceptions && ev.exceptions[ds];
+    var m = Object.assign({}, ev, ex||{});
+    editId=id; editDate=ds;
+    document.getElementById('modalTitle').textContent='予定を編集';
+    fTitle.value=m.title;
+    document.getElementById('fDate').value=ds;
+    document.getElementById('fTime').value=m.time||'';
+    document.getElementById('fPriority').value=String(m.priority||2);
+    document.getElementById('fRepeat').value=ev.repeat||'none';
+    document.getElementById('fLocation').value=m.location||'';
+    document.getElementById('fPhone').value=m.phone||'';
+    document.getElementById('fMemo').value=m.memo||'';
+    document.getElementById('deleteEventBtn').classList.remove('hidden');
+    modalMembers=(m.members||['papa']).slice();
+    renderModalMembers(); renderPredict();
+    document.getElementById('eventModal').classList.add('open');
+  };
+
+  function collectPayload() {
+    return {
+      title: fTitle.value.trim(),
+      date: document.getElementById('fDate').value || state.selected,
+      time: document.getElementById('fTime').value,
+      members: modalMembers.slice(),
+      priority: Number(document.getElementById('fPriority').value),
+      repeat: document.getElementById('fRepeat').value,
+      location: document.getElementById('fLocation').value.trim(),
+      phone: document.getElementById('fPhone').value.trim(),
+      memo: document.getElementById('fMemo').value.trim()
+    };
+  }
+
+  function applySave(scope) {
+    var payload = collectPayload();
+    if (!editId) {
+      state.events.push(Object.assign({ id:'e_'+Date.now(), exceptions:{} }, payload));
+    } else {
+      var ev = state.events.find(function(e){return e.id===editId;}); if(!ev) return;
+      if (scope === 'single') {
+        ev.exceptions = ev.exceptions || {};
+        ev.exceptions[editDate] = { title:payload.title, time:payload.time, members:payload.members, priority:payload.priority, location:payload.location, phone:payload.phone, memo:payload.memo };
+      } else if (scope === 'following') {
+        ev.until = addDays(editDate, -1);
+        state.events.push(Object.assign({ id:'e_'+Date.now(), exceptions:{} }, payload, { date:editDate }));
+      } else {
+        Object.assign(ev, payload);
+      }
+    }
+    learnPreset(payload);
+    document.getElementById('eventModal').classList.remove('open');
+    save(); render(); toast('保存しました');
+  }
+
+  function applyDelete(scope) {
+    var ev = state.events.find(function(e){return e.id===editId;}); if(!ev) return;
+    if (scope === 'single') {
+      ev.exceptions = ev.exceptions || {};
+      ev.exceptions[editDate] = { deleted:true };
+    } else if (scope === 'following') {
+      ev.until = addDays(editDate, -1);
+    } else {
+      state.events = state.events.filter(function(e){return e.id!==editId;});
+    }
+    document.getElementById('eventModal').classList.remove('open');
+    save(); render(); toast('削除しました');
+  }
+
+  document.getElementById('saveEventBtn').onclick = function(){
+    if (!fTitle.value.trim()) { toast('タイトルを入力してね'); return; }
+    var ev = editId ? state.events.find(function(e){return e.id===editId;}) : null;
+    if (ev && ev.repeat !== 'none') {
+      pendingScopeAction = { type:'save' };
+      document.getElementById('scopeTitle').textContent = '定例予定の変更範囲';
+      document.getElementById('scopeModal').classList.add('open');
+    } else applySave('all');
+  };
+
+  document.getElementById('deleteEventBtn').onclick = function(){
+    var ev = state.events.find(function(e){return e.id===editId;});
+    if (ev && ev.repeat !== 'none') {
+      pendingScopeAction = { type:'delete' };
+      document.getElementById('scopeTitle').textContent = '定例予定の削除範囲';
+      document.getElementById('scopeModal').classList.add('open');
+    } else applyDelete('all');
+  };
+
+  Array.prototype.forEach.call(document.querySelectorAll('.scope-opt'), function(b){
+    b.onclick = function(){
+      var sc = b.dataset.scope;
+      document.getElementById('scopeModal').classList.remove('open');
+      if (!pendingScopeAction) return;
+      if (pendingScopeAction.type === 'save') applySave(sc);
+      else applyDelete(sc);
+      pendingScopeAction = null;
+    };
+  });
+
+  document.getElementById('closeEventModal').onclick = function(){ document.getElementById('eventModal').classList.remove('open'); };
+  document.getElementById('closeScopeModal').onclick = function(){ document.getElementById('scopeModal').classList.remove('open'); pendingScopeAction=null; };
+  document.getElementById('todayBtn').onclick = function(){ state.selected = TODAY; save(true); render(); };
+  document.getElementById('syncBtn').onclick = function(){ pullCloudState(true); };
+  document.getElementById('syncBadge').onclick = function(){ pullCloudState(true); };
+  document.getElementById('themeBtn').onclick = function(){ state.theme = state.theme==='dark'?'light':'dark'; save(true); render(); };
+  Array.prototype.forEach.call(document.querySelectorAll('#modeSeg button'), function(b){
+    b.onclick = function(){ state.mode = b.dataset.mode; save(true); render(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.bottom-nav button'), function(b){
+    b.onclick = function(){
+      var t = b.dataset.tab;
+      Array.prototype.forEach.call(document.querySelectorAll('.bottom-nav button'), function(x){x.classList.remove('active');});
+      b.classList.add('active');
+      ['schedule','chat','settings'].forEach(function(id){
+        document.getElementById('tab-'+id).classList.toggle('hidden', id!==t);
+      });
+      document.getElementById('fabAdd').classList.toggle('hidden', t!=='schedule');
+    };
+  });
+
+  render();
+  pullCloudState(false);
+})();
+</script>
+</body>
+</html>
