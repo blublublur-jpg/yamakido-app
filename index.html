@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f766e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>山木戸家ファミリーダッシュボード v10.1</title>
+  <title>山木戸家ファミリーダッシュボード v10.3</title>
   <style>
     :root {
       --font-scale: 1;
@@ -87,7 +87,6 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
 
-    /* 3ペイン横スナップ（前日 / 当日 / 右端に翌日チラ見せ） */
     .day-pager {
       display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory;
       -webkit-overflow-scrolling: touch; padding-bottom: 4px;
@@ -193,7 +192,6 @@
     <button data-tab="settings">⚙️ 設定</button>
   </nav>
 
-  <!-- 予定追加・編集モーダル -->
   <div id="modalBg" class="modal-bg">
     <div class="modal">
       <div class="row" style="margin-bottom:8px;">
@@ -234,7 +232,6 @@
     </div>
   </div>
 
-  <!-- 年・月ジャンプモーダル（2026〜2100） -->
   <div id="jumpModalBg" class="modal-bg">
     <div class="modal">
       <div class="row" style="margin-bottom:10px;">
@@ -243,9 +240,7 @@
       </div>
       <div class="row" style="gap:8px;margin-bottom:10px;">
         <select id="jumpYear" class="fc" style="flex:1;"></select>
-        <select id="jumpMonth" class="fc" style="width:120px;">
-          ${Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}月</option>`).join("")}
-        </select>
+        <select id="jumpMonth" class="fc" style="width:120px;"></select>
         <button class="tap-btn primary" id="applyJumpBtn">移動</button>
       </div>
     </div>
@@ -261,7 +256,8 @@
       defaultRoom: "yamakido-home-2026"
     };
     const FONT_SCALES = { sm: { label: "小", s: 0.9 }, md: { label: "標準", s: 1 }, lg: { label: "大", s: 1.15 }, xl: { label: "特大", s: 1.3 } };
-    const STORAGE_KEY = "yamakido_pwa_state_v101";
+    const STORAGE_KEY = "yamakido_pwa_state_v103";
+    const LEGACY_KEYS = ["yamakido_pwa_state_v102", "yamakido_pwa_state_v101", "yamakido_pwa_state_v10", "yamakido_pwa_state_v91"];
     const DEFAULT_STATE = {
       roomId: SUPABASE_CONFIG.defaultRoom,
       updatedAt: new Date().toISOString(),
@@ -324,7 +320,17 @@
       };
     }
 
-    let state = (() => { try { return sanitizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")); } catch { return structuredClone(DEFAULT_STATE); } })();
+    function loadInitialState() {
+      for (const key of [STORAGE_KEY, ...LEGACY_KEYS]) {
+        try {
+          const raw = JSON.parse(localStorage.getItem(key) || "null");
+          if (raw && typeof raw === "object") return sanitizeState(raw);
+        } catch {}
+      }
+      return structuredClone(DEFAULT_STATE);
+    }
+
+    let state = loadInitialState();
     let tab = "schedule", view = "day", curDate = toISO(new Date());
     let memberFilter = "all", editId = null, draftMembers = [];
     let dirty = false, inFlight = false, pushTimer = null, conflictRemote = null, remoteSnapshot = null;
@@ -377,7 +383,7 @@
       try {
         const row = await fetchRemote();
         remoteSnapshot = row;
-        if (row?.payload) {
+        if (row?.payload && Object.keys(row.payload).length) {
           const remoteTs = parseTs(row.updated_at);
           const localTs = parseTs(state.updatedAt);
           if (force || (!dirty && remoteTs > localTs)) {
@@ -498,20 +504,23 @@
         const prevIso = addDays(curDate, -1), nextIso = addDays(curDate, 1);
         app.innerHTML = conflictHTML + `<div class="day-pager" id="dayPager">${dayPaneHTML(prevIso, "prev")}${dayPaneHTML(curDate, "cur")}${dayPaneHTML(nextIso, "next")}</div>`;
         const pager = document.getElementById("dayPager");
+        let switching = false, settleTimer = null;
         requestAnimationFrame(() => {
           const curPane = pager.querySelector('[data-role="cur"]');
           if (curPane) pager.scrollLeft = Math.max(0, curPane.offsetLeft - pager.offsetLeft - 14);
           window.scrollTo(0, prevY);
         });
-        let settleTimer = null, switching = false;
         const onSettled = () => {
           if (switching) return;
-          const paneW = pager.clientWidth - 34;
-          if (pager.scrollLeft < paneW * 0.45) { switching = true; curDate = prevIso; render(false); }
-          else if (pager.scrollLeft > paneW * 1.45) { switching = true; curDate = nextIso; render(false); }
+          const curPane = pager.querySelector('[data-role="cur"]');
+          if (!curPane) return;
+          const center = curPane.offsetLeft - pager.offsetLeft - 14;
+          const delta = pager.scrollLeft - center;
+          if (delta < -60) { switching = true; curDate = prevIso; render(false); }
+          else if (delta > 60) { switching = true; curDate = nextIso; render(false); }
         };
-        pager.addEventListener("scrollend", onSettled, { passive: true });
-        pager.addEventListener("touchend", () => { clearTimeout(settleTimer); settleTimer = setTimeout(onSettled, 180); }, { passive: true });
+        pager.addEventListener("scrollend", () => { clearTimeout(settleTimer); onSettled(); }, { passive: true });
+        pager.addEventListener("touchend", () => { clearTimeout(settleTimer); settleTimer = setTimeout(onSettled, 220); }, { passive: true });
         return;
       }
 
@@ -634,7 +643,11 @@
         <div class="card">
           <strong>⚡ テンプレ管理</strong>
           ${state.templates.map((t, i) => `<div class="check-item">
-            <input class="fc" style="flex:1;min-height:36px;" value="${esc(t.label)}" onchange="renameTemplate(${i}, this.value)">
+            <div style="flex:1;">
+              <input class="fc" style="min-height:36px;" value="${esc(t.label)}" onchange="renameTemplate(${i}, this.value)">
+              <div class="meta-line">${esc(t.title)} / ${esc(t.time || "")}${t.place ? ` @${esc(t.place)}` : ""}</div>
+            </div>
+            <button class="tap-btn" onclick="overwriteTemplateFromLatest(${i})">最新で更新</button>
             <button class="tap-btn danger" onclick="deleteTemplate(${i})">削除</button>
           </div>`).join("")}
         </div>
@@ -787,93 +800,18 @@
     window.removeMember = i => { if (state.members.length <= 1 || !confirm("削除しますか？")) return; state.members.splice(i, 1); renderSettings(true); renderFilters(); markDirtyAndSchedulePush(); };
     window.addMember = () => { const el = document.getElementById("newMemberIn"); if (!el.value.trim()) return; state.members.push({ id: "m_" + Date.now(), name: el.value.trim(), color: "#0f766e" }); el.value = ""; renderSettings(true); renderFilters(); markDirtyAndSchedulePush(); };
     window.renameTemplate = (i, v) => { if (!v.trim()) return; state.templates[i].label = v.trim(); markDirtyAndSchedulePush(); };
+    window.overwriteTemplateFromLatest = i => {
+      const tpl = state.templates[i]; if (!tpl) return;
+      const latest = [...state.events].reverse().find(e => e.title === tpl.title);
+      if (!latest) return toast("一致する予定が見つかりません");
+      state.templates[i] = { ...tpl, time: latest.time, repeat: latest.repeat, place: latest.place, memo: latest.memo, tel: latest.tel, members: [...(latest.members || [])] };
+      renderSettings(true); markDirtyAndSchedulePush(); toast(`「${tpl.label}」を最新予定で更新しました`);
+    };
     window.deleteTemplate = i => { if (state.templates.length <= 1 || !confirm("削除しますか？")) return; state.templates.splice(i, 1); renderSettings(true); markDirtyAndSchedulePush(); };
     window.toggleDraftMember = id => { draftMembers = draftMembers.includes(id) ? draftMembers.filter(x => x !== id) : [...draftMembers, id]; renderDraftMembers(); };
     window.applyTemplate = id => { const t = state.templates.find(x => x.id === id); if (t) applyEventSnapshot(t); };
-    window.exportBackup = () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `yamakido-v101-${toISO(new Date())}.json`; a.click(); };
+    window.exportBackup = () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `yamakido-v103-${toISO(new Date())}.json`; a.click(); };
 
     document.getElementById("importFileInput").onchange = async e => {
       const f = e.target.files?.[0]; if (!f) return;
-      try { state = sanitizeState(JSON.parse(await f.text())); render(false); markDirtyAndSchedulePush(); toast("復元しました"); }
-      catch { toast("読込失敗"); }
-      e.target.value = "";
-    };
-
-    document.getElementById("datePickerBtn").onclick = () => {
-      const dt = parseISO(curDate);
-      const ySel = document.getElementById("jumpYear");
-      ySel.innerHTML = Array.from({ length: 2100 - 2026 + 1 }, (_, i) => {
-        const y = 2026 + i;
-        return `<option value="${y}" ${y === dt.getFullYear() ? "selected" : ""}>${y}年</option>`;
-      }).join("");
-      document.getElementById("jumpMonth").value = String(dt.getMonth() + 1);
-      document.getElementById("jumpModalBg").classList.add("open");
-    };
-    document.getElementById("closeJumpBtn").onclick = () => document.getElementById("jumpModalBg").classList.remove("open");
-    document.getElementById("applyJumpBtn").onclick = () => {
-      const y = Number(document.getElementById("jumpYear").value);
-      const m = Number(document.getElementById("jumpMonth").value);
-      curDate = toISO(new Date(y, m - 1, 1));
-      document.getElementById("jumpModalBg").classList.remove("open");
-      render(false);
-    };
-
-    window.openModal = (id, iso = curDate) => {
-      editId = id; const ev = id ? state.events.find(e => e.id === id) : null;
-      document.getElementById("modalTitle").textContent = ev ? "予定を編集" : "予定を追加";
-      document.getElementById("evTitle").value = ev?.title || "";
-      document.getElementById("evDate").value = ev?.date || iso;
-      document.getElementById("evTime").value = ev?.time || "09:00";
-      document.getElementById("evRepeat").value = ev?.repeat === true ? "weekly" : (ev?.repeat || "none");
-      document.getElementById("evPlace").value = ev?.place || "";
-      document.getElementById("evMemo").value = ev?.memo || "";
-      document.getElementById("evTel").value = ev?.tel || "";
-      document.getElementById("saveAsTemplateChk").checked = false;
-      draftMembers = ev ? [...(ev.members || [])] : [state.members[0]?.id].filter(Boolean);
-      document.getElementById("deleteEvBtn").style.display = ev ? "inline-flex" : "none";
-      document.getElementById("dupTomorrowBtn").style.display = ev ? "inline-flex" : "none";
-      renderTemplateChips(); renderMatchChips(); renderDraftMembers();
-      document.getElementById("modalBg").classList.add("open");
-    };
-
-    const stepDate = dir => {
-      if (view === "month") { const dt = parseISO(curDate); dt.setMonth(dt.getMonth() + dir); curDate = toISO(dt); }
-      else if (view === "week") curDate = addDays(curDate, dir * 7);
-      else curDate = addDays(curDate, dir);
-      render(false);
-    };
-
-    document.getElementById("prevBtn").onclick = () => stepDate(-1);
-    document.getElementById("nextBtn").onclick = () => stepDate(1);
-    document.getElementById("todayBtn").onclick = () => { curDate = toISO(new Date()); render(false); };
-    document.getElementById("syncBtn").onclick = () => (dirty ? pushSync(false) : pullSync(false));
-    document.getElementById("addEventBtn").onclick = () => openModal(null, curDate);
-    document.getElementById("closeModalBtn").onclick = () => document.getElementById("modalBg").classList.remove("open");
-
-    document.getElementById("dupTomorrowBtn").onclick = () => {
-      const baseDate = document.getElementById("evDate").value || curDate;
-      document.getElementById("evDate").value = addDays(baseDate, 1);
-      editId = null;
-      document.getElementById("modalTitle").textContent = "明日へ複製して追加";
-      document.getElementById("deleteEvBtn").style.display = "none";
-      document.getElementById("dupTomorrowBtn").style.display = "none";
-      toast("日付を明日にしました");
-    };
-
-    document.getElementById("saveEvBtn").onclick = () => {
-      const title = document.getElementById("evTitle").value.trim();
-      if (!title) return toast("タイトルを入力してください");
-      const prev = editId ? state.events.find(e => e.id === editId) : null;
-      const item = {
-        id: editId || ("e_" + Date.now()),
-        title,
-        date: document.getElementById("evDate").value || curDate,
-        time: document.getElementById("evTime").value || "09:00",
-        repeat: document.getElementById("evRepeat").value,
-        place: document.getElementById("evPlace").value.trim(),
-        memo: document.getElementById("evMemo").value.trim(),
-        tel: document.getElementById("evTel").value.trim(),
-        members: draftMembers.length ? draftMembers : [state.members[0]?.id].filter(Boolean),
-        doneByDate: prev?.doneByDate || {},
-        updatedBy: myRoleName(),
-        updatedAt: nowStamp()
+      try { state
