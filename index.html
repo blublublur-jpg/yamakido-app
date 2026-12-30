@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f766e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>ファミリーダッシュボード v10.9.5</title>
+  <title>ファミリーダッシュボード v10.9.6</title>
   <style>
     :root {
       --font-scale: 1;
@@ -237,6 +237,14 @@
     .tag-date { font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
     .tag-date.today { background: var(--primary); color: #fff; }
 
+    .routine-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid var(--border); padding: 8px 0;
+    }
+    .routine-row:last-child { border-bottom: 0; }
+    .routine-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .routine-actions { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; }
+
     .fab {
       position: fixed; right: 14px; bottom: 66px; width: 50px; height: 50px; border-radius: 50%;
       border: 0; background: var(--primary); color: #fff; font-size: 26px;
@@ -370,7 +378,6 @@
       <div class="row" style="margin-top:8px; gap:6px;">
         <button class="tap-btn danger" id="deleteEvBtn" style="display:none;">削除</button>
         <button class="tap-btn" id="dupTomorrowBtn" style="display:none;">明日へ複製</button>
-        <button class="tap-btn" id="icsExportBtn">📆 .ics</button>
         <button class="tap-btn primary" id="saveEvBtn" style="margin-left:auto;">保存</button>
       </div>
     </div>
@@ -400,8 +407,8 @@
       defaultRoom: "yamakido-home-2026"
     };
     const FONT_SCALES = { sm: { label: "小", s: 0.9 }, md: { label: "標準", s: 1 }, lg: { label: "大", s: 1.15 }, xl: { label: "特大", s: 1.3 } };
-    const STORAGE_KEY = "yamakido_pwa_state_v1095";
-    const LEGACY_KEYS = ["yamakido_pwa_state_v1094", "yamakido_pwa_state_v1093", "yamakido_pwa_state_v1092", "yamakido_pwa_state_v1091"];
+    const STORAGE_KEY = "yamakido_pwa_state_v1096";
+    const LEGACY_KEYS = ["yamakido_pwa_state_v1095", "yamakido_pwa_state_v1094", "yamakido_pwa_state_v1093", "yamakido_pwa_state_v1092", "yamakido_pwa_state_v1091"];
 
     const MONTH_MEDIA = {
       1:  { img: "IMG_0915.jpeg", accent: "#0284c7", grad: "rgba(56,189,248,0.74)" },
@@ -448,6 +455,13 @@
     const parseISO = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "")); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(); };
     const addDays = (iso, n) => { const dt = parseISO(iso); dt.setDate(dt.getDate() + n); return toISO(dt); };
     const jpDate = iso => { const dt = parseISO(iso); return `${dt.getMonth()+1}/${dt.getDate()}(${["日","月","火","水","木","金","土"][dt.getDay()]})`; };
+    const dowLabel = iso => ["日","月","火","水","木","金","土"][parseISO(iso).getDay()];
+    const repeatLabel = ev => {
+      const rep = ev?.repeat === true ? "weekly" : (ev?.repeat || "none");
+      if (rep === "daily") return "毎日";
+      if (rep === "weekly") return `毎週(${dowLabel(ev.date || curDate)})`;
+      return "単発";
+    };
     const nowStamp = () => { const d = new Date(); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
     const fmtIsoShort = iso => {
       const n = parseTs(iso);
@@ -495,7 +509,7 @@
         dailyChecks: Array.isArray(raw.dailyChecks) ? raw.dailyChecks : base.dailyChecks,
         shoppingLists: Array.isArray(raw.shoppingLists) && raw.shoppingLists.length ? raw.shoppingLists : base.shoppingLists,
         activeListId: typeof raw.activeListId === "string" ? raw.activeListId : base.activeListId,
-        templates: Array.isArray(raw.templates) && raw.templates.length ? raw.templates : base.templates
+        templates: Array.isArray(raw.templates) ? raw.templates : base.templates
       };
     }
 
@@ -712,12 +726,6 @@
       toast("一括 .ics を保存しました");
     }
 
-    function downloadICS(ev, iso) {
-      const summary = String(ev.title || "予定").replace(/\r?\n/g, " ");
-      const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FamilyDashboard//JP", buildVEvent(ev, iso), "END:VCALENDAR"].join("\r\n");
-      deliverICS(ics, `${summary}.ics`);
-    }
-
     function exportAllEventsICS() {
       const list = state.events.filter(matchesMemberFilter);
       if (!list.length) { toast("出力対象の予定がありません"); return; }
@@ -861,7 +869,6 @@
             ${renderMemoHTML(e, iso)}
             <div class="ev-actions" data-stop="1">
               ${mapsUrl ? `<a class="tap-btn icon-only" href="${mapsUrl}" target="_blank" rel="noopener">🚗</a>` : ""}
-              <button type="button" class="tap-btn icon-only" data-act="ics-event" data-ev-id="${esc(e.id)}" data-iso="${esc(iso)}">📆</button>
               ${safeTel ? `<a class="tap-btn icon-only" href="tel:${esc(safeTel)}">📞</a>` : ""}
               <a class="tap-btn icon-only line" href="https://line.me/R/msg/text/?${encodeURIComponent(`${jpDate(iso)} ${e.time || ""} ${e.title}`)}" target="_blank" rel="noopener">💬</a>
             </div>
@@ -1020,11 +1027,56 @@
       window.scrollTo(0, prevY);
     }
 
+    function renderRoutineSection() {
+      const routines = state.events
+        .filter(e => e.repeat && e.repeat !== "none")
+        .sort((a, b) => timeKey(a.time) - timeKey(b.time));
+      const tpls = state.templates || [];
+      return `
+        <div class="card">
+          <div class="row" style="margin-bottom:6px;">
+            <strong>定例タスク（繰り返し予定）</strong>
+            <button type="button" class="tap-btn primary" data-act="new-routine">+ 追加</button>
+          </div>
+          ${routines.length ? routines.map(ev => {
+            const names = (ev.members || []).map(id => state.members.find(m => m.id === id)?.name).filter(Boolean).join("・");
+            return `<div class="routine-row">
+              <div style="min-width:0;flex:1;">
+                <div><strong>${esc(ev.time || "")} ${esc(ev.title)}</strong> <span class="tag-date">${esc(repeatLabel(ev))}</span></div>
+                <div class="routine-meta">${ev.place ? esc(ev.place) : "場所なし"}${names ? ` / ${esc(names)}` : ""}</div>
+              </div>
+              <div class="routine-actions">
+                <button type="button" class="tap-btn" data-act="edit-event" data-ev-id="${esc(ev.id)}" data-iso="${esc(ev.date || curDate)}">編集</button>
+                <button type="button" class="tap-btn" data-act="stop-routine" data-ev-id="${esc(ev.id)}">単発化</button>
+                <button type="button" class="tap-btn danger" data-act="del-routine" data-ev-id="${esc(ev.id)}">削除</button>
+              </div>
+            </div>`;
+          }).join("") : `<div class="routine-meta">定例タスクはありません。</div>`}
+
+          <div class="row" style="margin-top:12px;margin-bottom:6px;">
+            <strong>テンプレ（ひな形）</strong>
+          </div>
+          ${tpls.length ? tpls.map(t => `
+            <div class="routine-row">
+              <div style="min-width:0;flex:1;">
+                <div><strong>${esc(t.label || t.title)}</strong> <span class="tag-date">${esc(t.time || "")}</span></div>
+                <div class="routine-meta">${esc(t.title)}${t.place ? ` / ${esc(t.place)}` : ""}</div>
+              </div>
+              <div class="routine-actions">
+                <button type="button" class="tap-btn primary" data-act="tpl-to-routine" data-tpl-id="${esc(t.id)}">定例化</button>
+                <button type="button" class="tap-btn danger" data-act="del-tpl" data-tpl-id="${esc(t.id)}">削除</button>
+              </div>
+            </div>
+          `).join("") : `<div class="routine-meta">テンプレはありません。</div>`}
+        </div>`;
+    }
+
     function renderSettings(preserveScroll = true) {
       const prevY = preserveScroll ? window.scrollY : 0;
       const curSize = FONT_SCALES[state.ui?.fontSize] ? state.ui.fontSize : "md";
       document.getElementById("app").innerHTML = `
         ${renderConflictBar()}
+        ${renderRoutineSection()}
         <div class="card">
           <strong>世帯名</strong>
           <div class="row" style="margin-top:8px;">
@@ -1049,7 +1101,7 @@
           <div class="row" style="margin-top:8px;"><input id="newMemberIn" class="fc" style="flex:1;" placeholder="追加"><button type="button" class="tap-btn" data-act="add-member">追加</button></div>
         </div>
         <details class="box">
-          <summary>同期・JSON・一括カレンダー</summary>
+          <summary>同期・JSON・全予定バックアップ</summary>
           <div class="row" style="margin-top:8px;"><button type="button" class="tap-btn primary" data-act="export-ics-all">全予定を .ics 一括出力</button></div>
           <div class="row" style="margin-top:8px;"><input id="roomIn" class="fc" style="flex:1;" value="${esc(state.roomId)}"><button type="button" class="tap-btn primary" data-act="save-room">反映</button></div>
           <div class="row" style="margin-top:8px;"><button type="button" class="tap-btn" data-act="pull-force">取込</button><button type="button" class="tap-btn danger" data-act="confirm-push">上書</button></div>
@@ -1112,6 +1164,32 @@
     function setMyRole(roleId) { state.ui = { ...state.ui, roleId }; applyUI(); renderSettings(true); }
     function toggleEventDone(id, iso) { const who = myRoleName(), stamp = nowStamp(); state.events = state.events.map(e => e.id !== id ? e : { ...e, doneByDate: { ...(e.doneByDate || {}), [iso]: !e.doneByDate?.[iso] }, updatedBy: who, updatedAt: stamp }); render(true); markDirtyAndSchedulePush(); }
     function toggleMemoLine(id, iso, idx) { const who = myRoleName(), stamp = nowStamp(); state.events = state.events.map(e => { if (e.id !== id) return e; const allMap = { ...(e.memoDoneByDate || {}) }; const dayMap = { ...(allMap[iso] || {}) }; dayMap[idx] = !dayMap[idx]; allMap[iso] = dayMap; return { ...e, memoDoneByDate: allMap, updatedBy: who, updatedAt: stamp }; }); render(true); markDirtyAndSchedulePush(); }
+    function stopRoutine(id) { state.events = state.events.map(e => e.id === id ? { ...e, repeat: "none", updatedBy: myRoleName(), updatedAt: nowStamp() } : e); renderSettings(true); markDirtyAndSchedulePush(); toast("単発化しました"); }
+    function deleteRoutine(id) { if (!confirm("定例タスクを削除しますか？")) return; state.events = state.events.filter(e => e.id !== id); renderSettings(true); markDirtyAndSchedulePush(); toast("削除しました"); }
+    function tplToRoutine(tplId) {
+      const t = state.templates.find(x => x.id === tplId);
+      if (!t) return;
+      state.events.push({
+        id: "e_" + Date.now(),
+        date: curDate,
+        time: t.time || "08:00",
+        title: t.title || t.label || "定例タスク",
+        place: t.place || "",
+        memo: t.memo || "",
+        memoAsChecklist: Boolean(t.memoAsChecklist),
+        memoDoneByDate: {},
+        tel: t.tel || "",
+        members: Array.isArray(t.members) && t.members.length ? [...t.members] : [state.members[0]?.id].filter(Boolean),
+        repeat: t.repeat && t.repeat !== "none" ? t.repeat : "weekly",
+        doneByDate: {},
+        updatedBy: myRoleName(),
+        updatedAt: nowStamp()
+      });
+      renderSettings(true);
+      markDirtyAndSchedulePush();
+      toast("定例に追加しました");
+    }
+    function deleteTemplate(tplId) { if (!confirm("テンプレを削除しますか？")) return; state.templates = state.templates.filter(x => x.id !== tplId); renderSettings(true); markDirtyAndSchedulePush(); }
     function selectList(id) { state.activeListId = id; renderShopping(false); }
     function addList() { const name = prompt("名前"); if (!name?.trim()) return; const id = "sl_" + Date.now(); state.shoppingLists.push({ id, name: name.trim(), updatedBy: myRoleName(), updatedAt: nowStamp(), items: [] }); state.activeListId = id; renderShopping(false); markDirtyAndSchedulePush(); }
     function renameList() { const l = state.shoppingLists.find(x => x.id === state.activeListId); if (!l) return; const name = prompt("改名", l.name); if (!name?.trim()) return; l.name = name.trim(); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); }
@@ -1150,9 +1228,8 @@
     function changeMemberColor(i, c) { state.members[i].color = c; render(true); markDirtyAndSchedulePush(); }
     function removeMember(i) { if (state.members.length <= 1 || !confirm("削除？")) return; state.members.splice(i, 1); render(true); markDirtyAndSchedulePush(); }
     function addMember() { const el = document.getElementById("newMemberIn"); if (!el.value.trim()) return; state.members.push({ id: "m_" + Date.now(), name: el.value.trim(), color: "#0f766e" }); el.value = ""; renderSettings(true); markDirtyAndSchedulePush(); }
-    function exportBackup() { const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `family-v1095-${toISO(new Date())}.json`; a.click(); }
+    function exportBackup() { const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `family-v1096-${toISO(new Date())}.json`; a.click(); }
 
-    // #app イベント委譲
     const appEl = document.getElementById("app");
     appEl.addEventListener("change", e => {
       const el = e.target.closest("[data-act]");
@@ -1175,7 +1252,11 @@
       else if (act === "pin-del") removePinNote(el.dataset.pinId);
       else if (act === "pick-day") pickDay(el.dataset.iso);
       else if (act === "edit-event") openModal(el.dataset.evId, el.dataset.iso);
-      else if (act === "ics-event") { const ev = state.events.find(x => x.id === el.dataset.evId); if (ev) downloadICS(ev, el.dataset.iso); }
+      else if (act === "new-routine") openModal(null, curDate, "weekly");
+      else if (act === "stop-routine") stopRoutine(el.dataset.evId);
+      else if (act === "del-routine") deleteRoutine(el.dataset.evId);
+      else if (act === "tpl-to-routine") tplToRoutine(el.dataset.tplId);
+      else if (act === "del-tpl") deleteTemplate(el.dataset.tplId);
       else if (act === "select-list") selectList(el.dataset.listId);
       else if (act === "toggle-list-menu") { e.stopPropagation(); document.getElementById("listMenuPop")?.classList.toggle("open"); }
       else if (act === "add-list") addList();
@@ -1204,7 +1285,6 @@
       else if (act === "import-json") document.getElementById("importFileInput").click();
     });
 
-    // メニュー外タップで閉じる
     document.addEventListener("pointerdown", e => {
       const pop = document.getElementById("listMenuPop");
       if (!pop || !pop.classList.contains("open")) return;
@@ -1212,7 +1292,6 @@
       pop.classList.remove("open");
     });
 
-    // モーダル内委譲
     document.getElementById("evTitle").addEventListener("input", renderMatchChips);
     document.getElementById("evMembers").addEventListener("click", e => {
       const btn = e.target.closest("[data-draft-member]");
@@ -1258,13 +1337,13 @@
     document.getElementById("closeJumpBtn").onclick = () => document.getElementById("jumpModalBg").classList.remove("open");
     document.getElementById("applyJumpBtn").onclick = () => { curDate = toISO(new Date(Number(document.getElementById("jumpYear").value), Number(document.getElementById("jumpMonth").value) - 1, 1)); document.getElementById("jumpModalBg").classList.remove("open"); render(false); };
 
-    function openModal(id, iso = curDate) {
+    function openModal(id, iso = curDate, defaultRepeat = "none") {
       editId = id; const ev = id ? state.events.find(e => e.id === id) : null;
-      document.getElementById("modalTitle").textContent = ev ? "編集" : "追加";
+      document.getElementById("modalTitle").textContent = ev ? "編集" : (defaultRepeat !== "none" ? "定例を追加" : "追加");
       document.getElementById("evTitle").value = ev?.title || "";
       document.getElementById("evDate").value = ev?.date || iso;
       document.getElementById("evTime").value = ev?.time || "09:00";
-      document.getElementById("evRepeat").value = ev?.repeat === true ? "weekly" : (ev?.repeat || "none");
+      document.getElementById("evRepeat").value = ev ? (ev.repeat === true ? "weekly" : (ev.repeat || "none")) : defaultRepeat;
       document.getElementById("evPlace").value = ev?.place || "";
       document.getElementById("evMemo").value = ev?.memo || "";
       document.getElementById("evMemoChecklist").checked = Boolean(ev?.memoAsChecklist);
@@ -1277,18 +1356,6 @@
       document.getElementById("modalBg").classList.add("open");
     }
 
-    document.getElementById("icsExportBtn").onclick = () => {
-      downloadICS({
-        id: editId || ("ics_" + Date.now()),
-        title: document.getElementById("evTitle").value.trim() || "予定",
-        date: document.getElementById("evDate").value || curDate,
-        time: document.getElementById("evTime").value || "09:00",
-        repeat: document.getElementById("evRepeat").value,
-        place: document.getElementById("evPlace").value.trim(),
-        memo: document.getElementById("evMemo").value.trim()
-      }, document.getElementById("evDate").value || curDate);
-    };
-
     const stepDate = dir => {
       if (view === "month") { const dt = parseISO(curDate); dt.setMonth(dt.getMonth() + dir); curDate = toISO(dt); }
       else if (view === "week") curDate = addDays(curDate, dir * 7);
@@ -1300,7 +1367,7 @@
     document.getElementById("nextBtn").onclick = () => stepDate(1);
     document.getElementById("todayBtn").onclick = () => { curDate = toISO(new Date()); render(false); };
     document.getElementById("syncBtn").onclick = () => (dirty ? pushSync(false) : pullSync(false));
-    document.getElementById("addEventBtn").onclick = () => openModal(null, curDate);
+    document.getElementById("addEventBtn").onclick = () => openModal(null, curDate, "none");
     document.getElementById("closeModalBtn").onclick = () => document.getElementById("modalBg").classList.remove("open");
 
     document.getElementById("dupTomorrowBtn").onclick = () => {
