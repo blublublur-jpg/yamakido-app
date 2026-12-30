@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f766e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>ファミリーダッシュボード v10.9</title>
+  <title>ファミリーダッシュボード v10.9.2</title>
   <style>
     :root {
       --font-scale: 1;
@@ -22,7 +22,7 @@
       --ok: #16a34a;
       --line: #06c755;
       --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-      --month-grad: linear-gradient(180deg, rgba(186, 230, 253, 0.55) 0%, rgba(244, 246, 249, 0.96) 34%);
+      --month-grad: linear-gradient(180deg, rgba(56, 189, 248, 0.72) 0%, rgba(244, 246, 249, 0.94) 38%);
       --month-accent: #0284c7;
     }
     [data-theme="dark"] {
@@ -52,17 +52,22 @@
 
     header.topbar {
       position: sticky; top: 0; z-index: 20;
-      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      background: color-mix(in srgb, var(--surface) 84%, var(--month-accent) 16%);
       backdrop-filter: blur(12px);
-      border-bottom: 2px solid color-mix(in srgb, var(--month-accent) 32%, var(--border));
+      border-bottom: 2px solid color-mix(in srgb, var(--month-accent) 58%, var(--border));
       padding: 8px 12px; display: flex; flex-direction: column; gap: 6px;
       box-shadow: var(--shadow);
     }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1rem; letter-spacing: -0.01em; }
     .month-dot {
-      width: 11px; height: 11px; border-radius: 50%;
-      background: var(--month-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--month-accent) 22%, transparent);
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--month-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--month-accent) 34%, transparent);
+    }
+    .header-art {
+      width: 44px; height: 32px; border-radius: 8px; object-fit: cover;
+      border: 1px solid color-mix(in srgb, var(--month-accent) 50%, var(--border));
+      background: var(--surface-2); flex-shrink: 0;
     }
     .badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; font-weight: 700; border: 1px solid var(--border); }
     .badge.ok { color: var(--ok); background: rgba(22, 163, 74, 0.12); }
@@ -169,7 +174,7 @@
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
     .cal-cell {
       background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
-      padding: 3px 2px; min-height: 88px; cursor: pointer; overflow: hidden;
+      padding: 3px 2px; min-height: 92px; cursor: pointer; overflow: hidden;
       display: flex; flex-direction: column; gap: 2px;
     }
     .cal-cell.active { border-color: var(--month-accent); outline: 2px solid var(--month-accent); z-index: 1; }
@@ -182,27 +187,6 @@
     }
     .cal-more { font-size: 0.6rem; color: var(--muted); text-align: center; font-weight: 700; }
 
-    .month-art-slot {
-      margin-top: 12px;
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      box-shadow: var(--shadow);
-    }
-    .month-art-slot img {
-      display: block;
-      width: 100%;
-      max-height: 190px;
-      object-fit: cover;
-    }
-    .month-art-fallback {
-      padding: 20px;
-      text-align: center;
-      font-size: 2rem;
-    }
-
-    /* 行内直上 Undo */
     .inline-undo {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       background: color-mix(in srgb, var(--danger) 12%, var(--surface));
@@ -294,6 +278,7 @@
       <div class="row" style="gap:6px;">
         <button class="tap-btn" id="memberFilterBtn">担当: 全員 ▾</button>
         <button class="tap-btn" id="syncBtn" aria-label="同期">↻</button>
+        <img id="monthHeaderArt" class="header-art" alt="" onerror="this.style.display='none'">
       </div>
     </div>
   </header>
@@ -393,22 +378,22 @@
       defaultRoom: "yamakido-home-2026"
     };
     const FONT_SCALES = { sm: { label: "小", s: 0.9 }, md: { label: "標準", s: 1 }, lg: { label: "大", s: 1.15 }, xl: { label: "特大", s: 1.3 } };
-    const STORAGE_KEY = "yamakido_pwa_state_v109";
-    const LEGACY_KEYS = ["yamakido_pwa_state_v108", "yamakido_pwa_state_v107", "yamakido_pwa_state_v106"];
+    const STORAGE_KEY = "yamakido_pwa_state_v1092";
+    const LEGACY_KEYS = ["yamakido_pwa_state_v1091", "yamakido_pwa_state_v109", "yamakido_pwa_state_v108"];
 
     const MONTH_MEDIA = {
-      1:  { img: "IMG_0915.jpeg", accent: "#0284c7", grad: "rgba(125,211,252,0.52)", emoji: "🎍" },
-      2:  { img: "IMG_0916.jpeg", accent: "#2563eb", grad: "rgba(147,197,253,0.52)", emoji: "👹" },
-      3:  { img: "IMG_0917.jpeg", accent: "#0d9488", grad: "rgba(94,234,212,0.48)",  emoji: "🎎" },
-      4:  { img: "IMG_0918.jpeg", accent: "#16a34a", grad: "rgba(134,239,172,0.50)", emoji: "🌸" },
-      5:  { img: "IMG_0919.jpeg", accent: "#65a30d", grad: "rgba(190,242,100,0.50)", emoji: "🎏" },
-      6:  { img: "IMG_0920.jpeg", accent: "#059669", grad: "rgba(110,231,183,0.48)", emoji: " hyd" },
-      7:  { img: "IMG_0909.jpeg", accent: "#ca8a04", grad: "rgba(253,224,71,0.52)",  emoji: "🎋" },
-      8:  { img: "IMG_0910.jpeg", accent: "#ea580c", grad: "rgba(253,186,116,0.52)", emoji: "🍉" },
-      9:  { img: "IMG_0911.jpeg", accent: "#dc2626", grad: "rgba(252,165,165,0.45)", emoji: "🌕" },
-      10: { img: "IMG_0912.jpeg", accent: "#7c3aed", grad: "rgba(196,181,253,0.50)", emoji: "🎃" },
-      11: { img: "IMG_0913.jpeg", accent: "#b45309", grad: "rgba(252,211,77,0.42)",  emoji: "🍁" },
-      12: { img: "IMG_0914.jpeg", accent: "#1d4ed8", grad: "rgba(147,197,253,0.56)", emoji: "🎄" }
+      1:  { img: "IMG_0915.jpeg", accent: "#0284c7", grad: "rgba(56,189,248,0.72)" },
+      2:  { img: "IMG_0916.jpeg", accent: "#2563eb", grad: "rgba(96,165,250,0.72)" },
+      3:  { img: "IMG_0917.jpeg", accent: "#0d9488", grad: "rgba(45,212,191,0.68)" },
+      4:  { img: "IMG_0918.jpeg", accent: "#16a34a", grad: "rgba(74,222,128,0.70)" },
+      5:  { img: "IMG_0919.jpeg", accent: "#65a30d", grad: "rgba(163,230,53,0.70)" },
+      6:  { img: "IMG_0920.jpeg", accent: "#059669", grad: "rgba(52,211,153,0.68)" },
+      7:  { img: "IMG_0909.jpeg", accent: "#ca8a04", grad: "rgba(250,204,21,0.72)" },
+      8:  { img: "IMG_0910.jpeg", accent: "#ea580c", grad: "rgba(251,146,60,0.72)" },
+      9:  { img: "IMG_0911.jpeg", accent: "#dc2626", grad: "rgba(248,113,113,0.66)" },
+      10: { img: "IMG_0912.jpeg", accent: "#7c3aed", grad: "rgba(167,139,250,0.70)" },
+      11: { img: "IMG_0913.jpeg", accent: "#b45309", grad: "rgba(245,158,11,0.65)" },
+      12: { img: "IMG_0914.jpeg", accent: "#1d4ed8", grad: "rgba(59,130,246,0.74)" }
     };
 
     const DEFAULT_STATE = {
@@ -453,6 +438,10 @@
     const timeKey = t => { const m = /^(\d{1,2}):(\d{2})$/.exec((t || "").trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : 9999; };
     const parseTs = s => { const n = Date.parse(s || ""); return Number.isFinite(n) ? n : 0; };
     const shortLabel = title => title.replace(/^(保育園|小児科|スーパー)\s*/g, "").slice(0, 8) || title.slice(0, 8);
+    const monthLabelA = title => {
+      const cleaned = String(title || "").trim().replace(/^(保育園|小児科|スーパー)\s*/g, "");
+      return (cleaned || String(title || "").trim()).slice(0, 6);
+    };
     const memoLines = memo => String(memo || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 
     function memberBandStyle(memberIds) {
@@ -516,7 +505,7 @@
       const el = document.getElementById("toast");
       if (!el) return;
       el.textContent = msg; el.style.display = "block";
-      clearTimeout(toast._t); toast._t = setTimeout(() => { el.style.display = "none"; }, 1600);
+      clearTimeout(toast._t); toast._t = setTimeout(() => { el.style.display = "none"; }, 1800);
     }
 
     function showSwipeHint(text) {
@@ -558,9 +547,14 @@
       document.documentElement.style.setProperty(
         "--month-grad",
         isDark
-          ? `linear-gradient(180deg, color-mix(in srgb, ${mt.accent} 32%, transparent) 0%, rgba(11,17,32,0.98) 38%)`
-          : `linear-gradient(180deg, ${mt.grad} 0%, rgba(244,246,249,0.96) 36%)`
+          ? `linear-gradient(180deg, color-mix(in srgb, ${mt.accent} 52%, transparent) 0%, rgba(11,17,32,0.96) 40%)`
+          : `linear-gradient(180deg, ${mt.grad} 0%, rgba(244,246,249,0.94) 40%)`
       );
+      const art = document.getElementById("monthHeaderArt");
+      if (art) {
+        art.style.display = "block";
+        art.src = mt.img;
+      }
       document.getElementById("householdTitle").textContent = state.householdName || "山木戸家";
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
       updateBadge();
@@ -653,28 +647,60 @@
       return false;
     }
 
-    function downloadICS(ev, iso) {
+    function escICS(s) {
+      return String(s || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+    }
+
+    function buildVEvent(ev, iso) {
       const d = (iso || ev.date || curDate).replace(/-/g, "");
       const t = (ev.time || "09:00").replace(":", "") + "00";
-      const summary = String(ev.title || "予定").replace(/\r?\n/g, " ");
-      const loc = String(ev.place || "").replace(/\r?\n/g, " ");
-      const desc = String(ev.memo || "").replace(/\r?\n/g, "\\n");
-      const ics = [
-        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FamilyDashboard//JP",
+      const rep = ev.repeat === true ? "weekly" : (ev.repeat || "none");
+      const rrule = rep === "weekly" ? "RRULE:FREQ=WEEKLY" : (rep === "daily" ? "RRULE:FREQ=DAILY" : "");
+      return [
         "BEGIN:VEVENT",
-        `UID:${ev.id || Date.now()}@family`,
+        `UID:${escICS(ev.id || Date.now())}@family`,
         `DTSTART:${d}T${t}`,
-        `SUMMARY:${summary}`,
-        loc ? `LOCATION:${loc}` : "",
-        desc ? `DESCRIPTION:${desc}` : "",
-        "END:VEVENT", "END:VCALENDAR"
+        rrule,
+        `SUMMARY:${escICS(ev.title || "予定")}`,
+        ev.place ? `LOCATION:${escICS(ev.place)}` : "",
+        ev.memo ? `DESCRIPTION:${escICS(ev.memo)}` : "",
+        "END:VEVENT"
       ].filter(Boolean).join("\r\n");
-      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    }
+
+    async function deliverICS(icsText, filename) {
+      const blob = new Blob([icsText], { type: "text/calendar;charset=utf-8" });
+      try {
+        const file = new File([blob], filename, { type: "text/calendar" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          toast("共有シートを開きました");
+          return;
+        }
+      } catch {}
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `${summary}.ics`;
+      a.download = filename;
       a.click();
+      toast("一括 .ics を保存しました");
     }
+
+    function downloadICS(ev, iso) {
+      const summary = String(ev.title || "予定").replace(/\r?\n/g, " ");
+      const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FamilyDashboard//JP", buildVEvent(ev, iso), "END:VCALENDAR"].join("\r\n");
+      deliverICS(ics, `${summary}.ics`);
+    }
+
+    window.exportAllEventsICS = () => {
+      const list = state.events.filter(matchesMemberFilter);
+      if (!list.length) { toast("出力対象の予定がありません"); return; }
+      const ics = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FamilyDashboard//JP",
+        ...list.map(ev => buildVEvent(ev, ev.date)),
+        "END:VCALENDAR"
+      ].join("\r\n");
+      deliverICS(ics, `yamakido-all-${toISO(new Date())}.ics`);
+    };
 
     function attachAnimatedSwipe(stageEl, trackEl, onNext, onPrev, labelNext, labelPrev) {
       if (!stageEl || !trackEl) return;
@@ -746,7 +772,10 @@
         <div class="pin-strip">
           <div class="row" style="margin-bottom:4px;">
             <strong style="font-size:0.84rem;">📌</strong>
-            <button class="tap-btn" style="min-height:28px;font-size:0.78rem;" onclick="addPinNote()">+ ピン</button>
+            <div class="row" style="gap:4px;">
+              <button class="tap-btn" style="min-height:28px;font-size:0.78rem;" onclick="exportAllEventsICS()">全件 .ics</button>
+              <button class="tap-btn" style="min-height:28px;font-size:0.78rem;" onclick="addPinNote()">+ ピン</button>
+            </div>
           </div>
           ${notes.map(n => `
             <div class="pin-item">
@@ -848,7 +877,6 @@
       }
 
       const dt = parseISO(curDate), y = dt.getFullYear(), m = dt.getMonth();
-      const mt = MONTH_MEDIA[m + 1] || MONTH_MEDIA[12];
       const firstDow = new Date(y, m, 1).getDay(), lastDay = new Date(y, m + 1, 0).getDate();
       const cells = Array.from({ length: firstDow }, () => null).concat(Array.from({ length: lastDay }, (_, i) => toISO(new Date(y, m, i + 1))));
       app.innerHTML = conflictHTML + pinHTML + `<div class="swipe-stage" id="monthStage"><div class="swipe-track" id="monthTrack">` +
@@ -861,12 +889,11 @@
             <div class="cal-date">${parseISO(iso).getDate()}</div>
             ${visible.map(e => {
               const doneStyle = e.doneByDate?.[iso] ? "opacity:0.45;text-decoration:line-through;" : "";
-              return `<div class="cal-bar" style="${memberBandStyle(e.members)}${doneStyle}">${esc(e.title)}</div>`;
+              return `<div class="cal-bar" style="${memberBandStyle(e.members)}${doneStyle}">${esc(monthLabelA(e.title))}</div>`;
             }).join("")}
             ${rest > 0 ? `<div class="cal-more">+${rest}</div>` : ""}
           </div>`;
         }).join("")}</div>` +
-        `<div class="month-art-slot"><img src="${esc(mt.img)}" alt="" onerror="this.outerHTML='<div class=month-art-fallback>${esc(mt.emoji)}</div>'"></div>` +
         `</div></div>`;
       attachAnimatedSwipe(document.getElementById("monthStage"), document.getElementById("monthTrack"), () => stepDate(1), () => stepDate(-1), "›", "‹");
       window.scrollTo(0, prevY);
@@ -988,7 +1015,8 @@
           <div class="row" style="margin-top:8px;"><input id="newMemberIn" class="fc" style="flex:1;" placeholder="追加"><button class="tap-btn" onclick="addMember()">追加</button></div>
         </div>
         <details class="box">
-          <summary>同期・JSON</summary>
+          <summary>同期・JSON・一括カレンダー</summary>
+          <div class="row" style="margin-top:8px;"><button class="tap-btn primary" onclick="exportAllEventsICS()">全予定を .ics 一括出力</button></div>
           <div class="row" style="margin-top:8px;"><input id="roomIn" class="fc" style="flex:1;" value="${esc(state.roomId)}"><button class="tap-btn primary" onclick="saveRoom()">反映</button></div>
           <div class="row" style="margin-top:8px;"><button class="tap-btn" onclick="pullSync(true)">取込</button><button class="tap-btn danger" onclick="confirmPush()">上書</button></div>
           <div class="row" style="margin-top:8px;"><button class="tap-btn" onclick="exportBackup()">書出</button><button class="tap-btn" onclick="document.getElementById('importFileInput').click()">読込</button></div>
@@ -1093,7 +1121,7 @@
     window.addMember = () => { const el = document.getElementById("newMemberIn"); if (!el.value.trim()) return; state.members.push({ id: "m_" + Date.now(), name: el.value.trim(), color: "#0f766e" }); el.value = ""; renderSettings(true); markDirtyAndSchedulePush(); };
     window.toggleDraftMember = id => { draftMembers = draftMembers.includes(id) ? draftMembers.filter(x => x !== id) : [...draftMembers, id]; renderDraftMembers(); };
     window.applyTemplate = id => { const t = state.templates.find(x => x.id === id); if (t) applyEventSnapshot(t); };
-    window.exportBackup = () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `family-v109-${toISO(new Date())}.json`; a.click(); };
+    window.exportBackup = () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `family-v1092-${toISO(new Date())}.json`; a.click(); };
 
     document.getElementById("memberFilterBtn").onclick = () => { draftFilterMembers = [...selectedMemberFilters]; renderFilterModalList(); document.getElementById("memberFilterModalBg").classList.add("open"); };
     document.getElementById("closeFilterBtn").onclick = () => document.getElementById("memberFilterModalBg").classList.remove("open");
@@ -1136,6 +1164,7 @@
         title: document.getElementById("evTitle").value.trim() || "予定",
         date: document.getElementById("evDate").value || curDate,
         time: document.getElementById("evTime").value || "09:00",
+        repeat: document.getElementById("evRepeat").value,
         place: document.getElementById("evPlace").value.trim(),
         memo: document.getElementById("evMemo").value.trim()
       }, document.getElementById("evDate").value || curDate);
