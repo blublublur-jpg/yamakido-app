@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f766e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>ファミリーダッシュボード v10.9.4</title>
+  <title>ファミリーダッシュボード v10.9.5</title>
   <style>
     :root {
       --font-scale: 1;
@@ -121,7 +121,6 @@
 
     main { max-width: 820px; margin: 0 auto; padding: 6px 6px; min-height: 62vh; }
 
-    /* ピン留め1行集約 */
     .pin-strip {
       background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--month-accent);
       border-radius: 10px; padding: 4px 7px; margin-bottom: 6px; box-shadow: var(--shadow);
@@ -135,6 +134,7 @@
       border-radius: 12px; padding: 7px 10px; margin-bottom: 6px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
+    .conflict-meta { font-size: 0.78rem; font-weight: 700; line-height: 1.35; }
 
     .day-pager {
       display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity;
@@ -197,8 +197,8 @@
     .cal-cell.active { border-color: var(--month-accent); outline: 2px solid var(--month-accent); z-index: 1; }
     .cal-date { font-size: 0.66rem; font-weight: 800; padding-left: 1px; line-height: 1.1; }
     .cal-bar {
-      font-size: 0.54rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.03em;
-      color: #fff; border-radius: 3px; padding: 1px;
+      font-size: 0.52rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.04em;
+      color: #fff; border-radius: 3px; padding: 1px 2px;
       white-space: nowrap; overflow: hidden; text-overflow: clip;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
     }
@@ -337,7 +337,7 @@
       <div class="fg"><label>テンプレ</label><div id="templateChips" class="filters"></div></div>
       <div class="fg">
         <label>タイトル</label>
-        <input id="evTitle" class="fc" placeholder="例：保育園 朝送り" oninput="renderMatchChips()">
+        <input id="evTitle" class="fc" placeholder="例：保育園 朝送り">
         <div id="matchChips" class="filters" style="margin-top:6px;"></div>
       </div>
       <div class="row" style="gap:8px; margin-bottom:8px;">
@@ -400,8 +400,8 @@
       defaultRoom: "yamakido-home-2026"
     };
     const FONT_SCALES = { sm: { label: "小", s: 0.9 }, md: { label: "標準", s: 1 }, lg: { label: "大", s: 1.15 }, xl: { label: "特大", s: 1.3 } };
-    const STORAGE_KEY = "yamakido_pwa_state_v1094";
-    const LEGACY_KEYS = ["yamakido_pwa_state_v1093", "yamakido_pwa_state_v1092", "yamakido_pwa_state_v1091"];
+    const STORAGE_KEY = "yamakido_pwa_state_v1095";
+    const LEGACY_KEYS = ["yamakido_pwa_state_v1094", "yamakido_pwa_state_v1093", "yamakido_pwa_state_v1092", "yamakido_pwa_state_v1091"];
 
     const MONTH_MEDIA = {
       1:  { img: "IMG_0915.jpeg", accent: "#0284c7", grad: "rgba(56,189,248,0.74)" },
@@ -449,6 +449,12 @@
     const addDays = (iso, n) => { const dt = parseISO(iso); dt.setDate(dt.getDate() + n); return toISO(dt); };
     const jpDate = iso => { const dt = parseISO(iso); return `${dt.getMonth()+1}/${dt.getDate()}(${["日","月","火","水","木","金","土"][dt.getDay()]})`; };
     const nowStamp = () => { const d = new Date(); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+    const fmtIsoShort = iso => {
+      const n = parseTs(iso);
+      if (!n) return String(iso || "");
+      const d = new Date(n);
+      return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+    };
     const timeKey = t => { const m = /^(\d{1,2}):(\d{2})$/.exec((t || "").trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : 9999; };
     const parseTs = s => { const n = Date.parse(s || ""); return Number.isFinite(n) ? n : 0; };
     const shortLabel = title => title.replace(/^(保育園|小児科|スーパー)\s*/g, "").slice(0, 8) || title.slice(0, 8);
@@ -511,6 +517,7 @@
     let editId = null, draftMembers = [];
     let dirty = false, inFlight = false, pushTimer = null, conflictRemote = null, remoteSnapshot = null;
     let inlineUndo = { shop: null, check: null };
+    let lastArtSrc = "";
 
     const myRoleName = () => state.members.find(m => m.id === state.ui?.roleId)?.name || state.members[0]?.name || "パパ";
     const matchesMemberFilter = ev => !selectedMemberFilters.length || (ev.members || []).some(id => selectedMemberFilters.includes(id));
@@ -539,7 +546,7 @@
       renderShopping(true);
     }
 
-    window.applyInlineUndo = slot => {
+    function applyInlineUndo(slot) {
       const entry = inlineUndo[slot];
       if (!entry) return;
       clearTimeout(entry.timer);
@@ -547,7 +554,7 @@
       entry.restoreFn();
       markDirtyAndSchedulePush();
       renderShopping(true);
-    };
+    }
 
     function applyUI() {
       const sz = FONT_SCALES[state.ui?.fontSize] ? state.ui.fontSize : "md";
@@ -567,7 +574,8 @@
       document.getElementById("monthTag").textContent = `${mNum}月`;
       const box = document.getElementById("monthArtBox");
       const img = document.getElementById("monthHeaderArt");
-      if (box && img) {
+      if (box && img && lastArtSrc !== mt.img) {
+        lastArtSrc = mt.img;
         box.classList.remove("missing");
         img.style.display = "block";
         img.onerror = () => { img.style.display = "none"; box.classList.add("missing"); };
@@ -581,6 +589,7 @@
     function updateBadge(onlineErr = "") {
       const b = document.getElementById("syncBadge");
       if (!b) return;
+      if (conflictRemote) { b.className = "badge dirty"; b.textContent = "要確認"; return; }
       if (onlineErr) { b.className = "badge err"; b.textContent = "オフライン"; return; }
       if (dirty) { b.className = "badge dirty"; b.textContent = "未送信"; return; }
       b.className = "badge ok"; b.textContent = "同期OK";
@@ -709,7 +718,7 @@
       deliverICS(ics, `${summary}.ics`);
     }
 
-    window.exportAllEventsICS = () => {
+    function exportAllEventsICS() {
       const list = state.events.filter(matchesMemberFilter);
       if (!list.length) { toast("出力対象の予定がありません"); return; }
       const ics = [
@@ -718,7 +727,7 @@
         "END:VCALENDAR"
       ].join("\r\n");
       deliverICS(ics, `yamakido-all-${toISO(new Date())}.ics`);
-    };
+    }
 
     function attachAnimatedSwipe(stageEl, trackEl, onNext, onPrev, labelNext, labelPrev) {
       if (!stageEl || !trackEl) return;
@@ -784,6 +793,19 @@
       }, { passive: true });
     }
 
+    function renderConflictBar() {
+      if (!conflictRemote) return "";
+      const who = esc(conflictRemote.payload?.updatedBy || "他端末");
+      const at = esc(fmtIsoShort(conflictRemote.updated_at));
+      return `<div class="conflict-bar">
+        <div class="conflict-meta">競合検出：サーバー側（${who} / ${at}）が新しいです。ローカル未送信分があります。</div>
+        <div class="row">
+          <button type="button" class="tap-btn" data-act="conflict-pull">サーバー取込</button>
+          <button type="button" class="tap-btn danger" data-act="conflict-push">ローカルで上書</button>
+        </div>
+      </div>`;
+    }
+
     function renderPinned1Line() {
       const first = (state.pinnedNotes || [])[0];
       return `<div class="pin-strip">
@@ -791,8 +813,8 @@
           <span>📌</span>
           <span class="pin-text">${first ? esc(first.text) : "ピンなし"}</span>
           ${first?.due ? `<span class="pin-due">${esc(jpDate(first.due))}</span>` : ""}
-          <button class="tap-btn" onclick="addPinNote()">+</button>
-          ${first ? `<button class="tap-btn" onclick="removePinNote('${esc(first.id)}')">×</button>` : ""}
+          <button type="button" class="tap-btn" data-act="pin-add">+</button>
+          ${first ? `<button type="button" class="tap-btn" data-act="pin-del" data-pin-id="${esc(first.id)}">×</button>` : ""}
         </div>
       </div>`;
     }
@@ -803,11 +825,11 @@
         const lines = memoLines(ev.memo);
         if (!lines.length) return "";
         const doneMap = (ev.memoDoneByDate && ev.memoDoneByDate[iso]) || {};
-        return `<div class="memo-checks" onclick="event.stopPropagation()">
+        return `<div class="memo-checks" data-stop="1">
           ${lines.map((line, idx) => {
             const checked = Boolean(doneMap[idx]);
             return `<label class="memo-check-row ${checked ? "done" : ""}">
-              <input type="checkbox" class="memo-check-box" ${checked ? "checked" : ""} onchange="toggleMemoLine('${esc(ev.id)}','${iso}',${idx})">
+              <input type="checkbox" class="memo-check-box" data-act="memo-check" data-ev-id="${esc(ev.id)}" data-iso="${esc(iso)}" data-idx="${idx}" ${checked ? "checked" : ""}>
               <span>${esc(line)}</span>
             </label>`;
           }).join("")}
@@ -818,8 +840,7 @@
 
     function dayPaneHTML(iso, role) {
       const list = state.events.filter(e => occursOnDate(e, iso) && matchesMemberFilter(e)).sort((a, b) => timeKey(a.time) - timeKey(b.time));
-      const clickMove = role !== "cur" ? `onclick="pickDay('${iso}')"` : "";
-      return `<section class="day-pane ${role !== "cur" ? "side" : ""}" data-iso="${iso}" data-role="${role}" ${clickMove}>
+      return `<section class="day-pane ${role !== "cur" ? "side" : ""}" data-iso="${iso}" data-role="${role}" ${role !== "cur" ? `data-act="pick-day" data-iso="${iso}"` : ""}>
         <div style="font-weight:800;margin-bottom:6px;">${jpDate(iso)}</div>
         <div class="timeline">${list.length ? list.map(e => {
           const done = Boolean(e.doneByDate?.[iso]);
@@ -828,19 +849,19 @@
           const dots = ms.map(m => `<span class="dot" style="background:${esc(m.color)}"></span>`).join("");
           const mapsUrl = e.place ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.place)}` : "";
           const safeTel = (e.tel || "").replace(/[^0-9+()-]/g, "");
-          return `<div class="card ${done ? "done" : ""}" style="--ev-color:${lead}" onclick="event.stopPropagation();openModal('${esc(e.id)}','${iso}')">
+          return `<div class="card ${done ? "done" : ""}" style="--ev-color:${lead}" data-act="edit-event" data-ev-id="${esc(e.id)}" data-iso="${esc(iso)}">
             <div class="row">
               <div class="row" style="gap:6px;">
-                <input type="checkbox" class="check-box" ${done ? "checked" : ""} onclick="event.stopPropagation();toggleEventDone('${esc(e.id)}','${iso}')">
+                <input type="checkbox" class="check-box" data-act="toggle-event" data-ev-id="${esc(e.id)}" data-iso="${esc(iso)}" ${done ? "checked" : ""}>
                 <strong class="ev-title">${esc(e.time || "")} ${esc(e.title)}</strong>
               </div>
               <span>${dots}</span>
             </div>
             ${e.place ? `<div style="font-size:0.84rem;color:var(--muted);margin-top:3px;">${esc(e.place)}</div>` : ""}
             ${renderMemoHTML(e, iso)}
-            <div class="ev-actions" onclick="event.stopPropagation()">
+            <div class="ev-actions" data-stop="1">
               ${mapsUrl ? `<a class="tap-btn icon-only" href="${mapsUrl}" target="_blank" rel="noopener">🚗</a>` : ""}
-              <button type="button" class="tap-btn icon-only" onclick="downloadICSById('${esc(e.id)}','${iso}')">📆</button>
+              <button type="button" class="tap-btn icon-only" data-act="ics-event" data-ev-id="${esc(e.id)}" data-iso="${esc(iso)}">📆</button>
               ${safeTel ? `<a class="tap-btn icon-only" href="tel:${esc(safeTel)}">📞</a>` : ""}
               <a class="tap-btn icon-only line" href="https://line.me/R/msg/text/?${encodeURIComponent(`${jpDate(iso)} ${e.time || ""} ${e.title}`)}" target="_blank" rel="noopener">💬</a>
             </div>
@@ -852,7 +873,7 @@
     function renderSchedule(preserveScroll = true) {
       const prevY = preserveScroll ? window.scrollY : 0;
       const app = document.getElementById("app");
-      const conflictHTML = conflictRemote ? `<div class="conflict-bar"><strong>!</strong><div class="row"><button class="tap-btn" onclick="pullSync(true)">取込</button><button class="tap-btn danger" onclick="pushSync(true)">上書</button></div></div>` : "";
+      const conflictHTML = renderConflictBar();
       const pinHTML = renderPinned1Line();
 
       if (view === "day") {
@@ -873,7 +894,7 @@
         const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
         app.innerHTML = conflictHTML + pinHTML + `<div class="swipe-stage" id="weekStage"><div class="swipe-track" id="weekTrack"><div class="week-list">${days.map(iso => {
           const items = state.events.filter(e => occursOnDate(e, iso) && matchesMemberFilter(e)).sort((a, b) => timeKey(a.time) - timeKey(b.time));
-          return `<div class="week-row ${iso === curDate ? "active" : ""}" onclick="pickDay('${iso}')">
+          return `<div class="week-row ${iso === curDate ? "active" : ""}" data-act="pick-day" data-iso="${iso}">
             <strong>${jpDate(iso)}</strong>
             <div class="week-items">
               ${items.map(e => {
@@ -896,7 +917,7 @@
           if (!iso) return `<div></div>`;
           const items = state.events.filter(e => occursOnDate(e, iso) && matchesMemberFilter(e)).sort((a, b) => timeKey(a.time) - timeKey(b.time));
           const maxShow = 4, visible = items.slice(0, maxShow), rest = items.length - maxShow;
-          return `<div class="cal-cell ${iso === curDate ? "active" : ""}" onclick="pickDay('${iso}')">
+          return `<div class="cal-cell ${iso === curDate ? "active" : ""}" data-act="pick-day" data-iso="${iso}">
             <div class="cal-date">${parseISO(iso).getDate()}</div>
             ${visible.map(e => {
               const doneStyle = e.doneByDate?.[iso] ? "opacity:0.45;text-decoration:line-through;" : "";
@@ -921,29 +942,30 @@
       const checks = state.dailyChecks.filter(dc => !onlyToday || !dc.date || dc.date === curDate);
 
       const shopUndoHTML = inlineUndo.shop
-        ? `<div class="inline-undo"><span>${esc(inlineUndo.shop.label)}</span><button type="button" onclick="applyInlineUndo('shop')">元に戻す</button></div>`
+        ? `<div class="inline-undo"><span>${esc(inlineUndo.shop.label)}</span><button type="button" data-act="undo-shop">元に戻す</button></div>`
         : "";
       const checkUndoHTML = inlineUndo.check
-        ? `<div class="inline-undo"><span>${esc(inlineUndo.check.label)}</span><button type="button" onclick="applyInlineUndo('check')">元に戻す</button></div>`
+        ? `<div class="inline-undo"><span>${esc(inlineUndo.check.label)}</span><button type="button" data-act="undo-check">元に戻す</button></div>`
         : "";
 
       document.getElementById("app").innerHTML = `
+        ${renderConflictBar()}
         <div class="card" style="position:relative;">
           <div class="row" style="margin-bottom:8px;">
-            <div class="filters">${state.shoppingLists.map(l => `<button class="chip ${l.id === list.id ? "active" : ""}" onclick="selectList('${esc(l.id)}')">${esc(l.name)}</button>`).join("")}</div>
-            <button class="tap-btn" id="listMenuBtn" onclick="toggleListMenu()">⋯</button>
+            <div class="filters">${state.shoppingLists.map(l => `<button type="button" class="chip ${l.id === list.id ? "active" : ""}" data-act="select-list" data-list-id="${esc(l.id)}">${esc(l.name)}</button>`).join("")}</div>
+            <button type="button" class="tap-btn" id="listMenuBtn" data-act="toggle-list-menu">⋯</button>
           </div>
           <div id="listMenuPop" class="menu-pop">
-            <button class="tap-btn" onclick="addList()">+ リスト</button>
-            <button class="tap-btn" onclick="renameList()">改名</button>
-            <button class="tap-btn" onclick="toggleHideDone()">${hideDone ? "全表示" : "未完了のみ"}</button>
-            <button class="tap-btn danger" onclick="clearDoneShopItems()">完了掃除 (${doneCount})</button>
-            <button class="tap-btn danger" onclick="deleteList()">削除</button>
+            <button type="button" class="tap-btn" data-act="add-list">+ リスト</button>
+            <button type="button" class="tap-btn" data-act="rename-list">改名</button>
+            <button type="button" class="tap-btn" data-act="toggle-hide-done">${hideDone ? "全表示" : "未完了のみ"}</button>
+            <button type="button" class="tap-btn danger" data-act="clear-done-shop">完了掃除 (${doneCount})</button>
+            <button type="button" class="tap-btn danger" data-act="delete-list">削除</button>
           </div>
           <div class="row" style="margin-bottom:6px;">
             <input id="shopNameIn" class="fc" style="flex:1;" placeholder="買うもの">
             <input id="shopMemoIn" class="fc" style="width:92px;" placeholder="メモ">
-            <button class="tap-btn primary" onclick="addShopItem()">追加</button>
+            <button type="button" class="tap-btn primary" data-act="add-shop">追加</button>
           </div>
           ${shopUndoHTML}
           <div id="shopRows">
@@ -951,8 +973,8 @@
               <div class="swipe-row-wrap check-item ${it.done ? "done" : ""}" data-shop-id="${esc(it.id)}">
                 <div class="swipe-underlay"></div>
                 <div class="swipe-row-fg">
-                  <input type="checkbox" class="check-box" ${it.done ? "checked" : ""} onchange="toggleShopItem('${esc(it.id)}')">
-                  <div style="flex:1;" onclick="editShopItem('${esc(it.id)}')"><div class="check-text"><strong>${esc(it.name)}</strong> ${it.memo ? `<span style="font-size:0.8rem;color:var(--muted);">(${esc(it.memo)})</span>` : ""}</div></div>
+                  <input type="checkbox" class="check-box" data-act="toggle-shop" data-shop-id="${esc(it.id)}" ${it.done ? "checked" : ""}>
+                  <div style="flex:1;" data-act="edit-shop" data-shop-id="${esc(it.id)}"><div class="check-text"><strong>${esc(it.name)}</strong> ${it.memo ? `<span style="font-size:0.8rem;color:var(--muted);">(${esc(it.memo)})</span>` : ""}</div></div>
                 </div>
               </div>
             `).join("")}
@@ -962,12 +984,12 @@
         <div class="card">
           <div class="row" style="margin-bottom:6px;">
             <strong>持ち物</strong>
-            <button class="tap-btn" onclick="toggleOnlyTodayChecks()">${onlyToday ? "全件" : "当日"}</button>
+            <button type="button" class="tap-btn" data-act="toggle-only-today">${onlyToday ? "全件" : "当日"}</button>
           </div>
           <div class="row" style="margin-bottom:6px;">
             <input id="dailyCheckIn" class="fc" style="flex:1;" placeholder="持ち物">
             <input id="dailyCheckDate" type="date" max="2100-12-31" class="fc" style="width:146px;" value="${curDate}">
-            <button class="tap-btn primary" onclick="addDailyCheck()">追加</button>
+            <button type="button" class="tap-btn primary" data-act="add-check">追加</button>
           </div>
           ${checkUndoHTML}
           <div id="checkRows">
@@ -976,8 +998,8 @@
               return `<div class="swipe-row-wrap check-item ${dc.done ? "done" : ""} ${isMatch && !dc.done ? "highlight" : ""}" data-check-id="${esc(dc.id)}">
                 <div class="swipe-underlay"></div>
                 <div class="swipe-row-fg">
-                  <input type="checkbox" class="check-box" ${dc.done ? "checked" : ""} onchange="toggleDailyCheck('${esc(dc.id)}')">
-                  <div style="flex:1;" onclick="editDailyCheck('${esc(dc.id)}')">
+                  <input type="checkbox" class="check-box" data-act="toggle-check" data-check-id="${esc(dc.id)}" ${dc.done ? "checked" : ""}>
+                  <div style="flex:1;" data-act="edit-check" data-check-id="${esc(dc.id)}">
                     <div class="check-text">${esc(dc.text)}</div>
                     ${dc.date ? `<span class="tag-date ${isMatch ? "today" : ""}">${jpDate(dc.date)}</span>` : ""}
                   </div>
@@ -1002,46 +1024,47 @@
       const prevY = preserveScroll ? window.scrollY : 0;
       const curSize = FONT_SCALES[state.ui?.fontSize] ? state.ui.fontSize : "md";
       document.getElementById("app").innerHTML = `
+        ${renderConflictBar()}
         <div class="card">
           <strong>世帯名</strong>
           <div class="row" style="margin-top:8px;">
             <input id="householdIn" class="fc" style="flex:1;" value="${esc(state.householdName || "山木戸家")}">
-            <button class="tap-btn primary" onclick="saveHouseholdName()">保存</button>
+            <button type="button" class="tap-btn primary" data-act="save-household">保存</button>
           </div>
         </div>
         <div class="card">
           <strong>担当</strong>
           <div class="filters" style="margin-top:8px;">
-            ${state.members.map(m => `<button class="chip ${state.ui?.roleId === m.id ? "active" : ""}" onclick="setMyRole('${esc(m.id)}')"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join("")}
+            ${state.members.map(m => `<button type="button" class="chip ${state.ui?.roleId === m.id ? "active" : ""}" data-act="set-role" data-role-id="${esc(m.id)}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join("")}
           </div>
         </div>
         <div class="card">
           <strong>表示</strong>
-          <div class="size-grid">${Object.entries(FONT_SCALES).map(([k, v]) => `<button class="size-btn ${curSize === k ? "active" : ""}" onclick="setSize('${k}')">${v.label}</button>`).join("")}</div>
-          <div class="row" style="margin-top:8px;"><button class="tap-btn" onclick="toggleTheme()">${state.ui?.theme === "dark" ? "ライト" : "ダーク"}</button></div>
+          <div class="size-grid">${Object.entries(FONT_SCALES).map(([k, v]) => `<button type="button" class="size-btn ${curSize === k ? "active" : ""}" data-act="set-size" data-size="${k}">${v.label}</button>`).join("")}</div>
+          <div class="row" style="margin-top:8px;"><button type="button" class="tap-btn" data-act="toggle-theme">${state.ui?.theme === "dark" ? "ライト" : "ダーク"}</button></div>
         </div>
         <div class="card">
           <strong>メンバー</strong>
-          ${state.members.map((m, i) => `<div class="check-item" style="border-bottom:1px solid var(--border);padding:8px 0;"><span class="dot" style="background:${esc(m.color)}"></span><strong style="flex:1;">${esc(m.name)}</strong><input type="color" value="${esc(m.color)}" onchange="changeMemberColor(${i}, this.value)"><button class="tap-btn danger" onclick="removeMember(${i})">削除</button></div>`).join("")}
-          <div class="row" style="margin-top:8px;"><input id="newMemberIn" class="fc" style="flex:1;" placeholder="追加"><button class="tap-btn" onclick="addMember()">追加</button></div>
+          ${state.members.map((m, i) => `<div class="check-item" style="border-bottom:1px solid var(--border);padding:8px 0;"><span class="dot" style="background:${esc(m.color)}"></span><strong style="flex:1;">${esc(m.name)}</strong><input type="color" data-act="member-color" data-idx="${i}" value="${esc(m.color)}"><button type="button" class="tap-btn danger" data-act="remove-member" data-idx="${i}">削除</button></div>`).join("")}
+          <div class="row" style="margin-top:8px;"><input id="newMemberIn" class="fc" style="flex:1;" placeholder="追加"><button type="button" class="tap-btn" data-act="add-member">追加</button></div>
         </div>
         <details class="box">
           <summary>同期・JSON・一括カレンダー</summary>
-          <div class="row" style="margin-top:8px;"><button class="tap-btn primary" onclick="exportAllEventsICS()">全予定を .ics 一括出力</button></div>
-          <div class="row" style="margin-top:8px;"><input id="roomIn" class="fc" style="flex:1;" value="${esc(state.roomId)}"><button class="tap-btn primary" onclick="saveRoom()">反映</button></div>
-          <div class="row" style="margin-top:8px;"><button class="tap-btn" onclick="pullSync(true)">取込</button><button class="tap-btn danger" onclick="confirmPush()">上書</button></div>
-          <div class="row" style="margin-top:8px;"><button class="tap-btn" onclick="exportBackup()">書出</button><button class="tap-btn" onclick="document.getElementById('importFileInput').click()">読込</button></div>
+          <div class="row" style="margin-top:8px;"><button type="button" class="tap-btn primary" data-act="export-ics-all">全予定を .ics 一括出力</button></div>
+          <div class="row" style="margin-top:8px;"><input id="roomIn" class="fc" style="flex:1;" value="${esc(state.roomId)}"><button type="button" class="tap-btn primary" data-act="save-room">反映</button></div>
+          <div class="row" style="margin-top:8px;"><button type="button" class="tap-btn" data-act="pull-force">取込</button><button type="button" class="tap-btn danger" data-act="confirm-push">上書</button></div>
+          <div class="row" style="margin-top:8px;"><button type="button" class="tap-btn" data-act="export-json">書出</button><button type="button" class="tap-btn" data-act="import-json">読込</button></div>
         </details>`;
       window.scrollTo(0, prevY);
     }
 
     function renderDraftMembers() {
-      document.getElementById("evMembers").innerHTML = state.members.map(m => `<button type="button" class="chip ${draftMembers.includes(m.id) ? "active" : ""}" onclick="toggleDraftMember('${esc(m.id)}')"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join("");
+      document.getElementById("evMembers").innerHTML = state.members.map(m => `<button type="button" class="chip ${draftMembers.includes(m.id) ? "active" : ""}" data-draft-member="${esc(m.id)}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join("");
     }
     function renderTemplateChips() {
-      document.getElementById("templateChips").innerHTML = state.templates.map(t => `<button type="button" class="chip" onclick="applyTemplate('${esc(t.id)}')">${esc(t.label)}</button>`).join("");
+      document.getElementById("templateChips").innerHTML = state.templates.map(t => `<button type="button" class="chip" data-tpl-id="${esc(t.id)}">${esc(t.label)}</button>`).join("");
     }
-    window.renderMatchChips = () => {
+    function renderMatchChips() {
       const q = document.getElementById("evTitle").value.trim().toLowerCase();
       const pool = [], seen = new Set();
       [...state.events].reverse().concat(state.templates).forEach(item => {
@@ -1049,9 +1072,9 @@
         if (!q || item.title.toLowerCase().includes(q) || (item.place || "").toLowerCase().includes(q)) { seen.add(item.title); pool.push(item); }
       });
       const top = pool.slice(0, 4);
-      document.getElementById("matchChips").innerHTML = top.map(item => `<button type="button" class="chip">${esc(item.title)}</button>`).join("");
-      document.querySelectorAll("#matchChips .chip").forEach((btn, idx) => { btn.onclick = () => applyEventSnapshot(top[idx]); });
-    };
+      document.getElementById("matchChips").innerHTML = top.map((item, idx) => `<button type="button" class="chip" data-match-idx="${idx}">${esc(item.title)}</button>`).join("");
+      document.getElementById("matchChips")._pool = top;
+    }
     function applyEventSnapshot(src) {
       document.getElementById("evTitle").value = src.title || "";
       if (src.time) document.getElementById("evTime").value = src.time;
@@ -1069,9 +1092,8 @@
       else { const names = selectedMemberFilters.map(id => state.members.find(m => m.id === id)?.name).filter(Boolean); btn.textContent = names.length <= 2 ? `担当: ${names.join("・")} ▾` : `担当: ${names.length}人 ▾`; btn.classList.add("active-filter"); }
     }
     function renderFilterModalList() {
-      document.getElementById("memberFilterList").innerHTML = state.members.map(m => `<button type="button" class="chip ${draftFilterMembers.includes(m.id) ? "active" : ""}" onclick="toggleDraftFilterMember('${esc(m.id)}')"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join("");
+      document.getElementById("memberFilterList").innerHTML = state.members.map(m => `<button type="button" class="chip ${draftFilterMembers.includes(m.id) ? "active" : ""}" data-filter-member="${esc(m.id)}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join("");
     }
-    window.toggleDraftFilterMember = id => { draftFilterMembers = draftFilterMembers.includes(id) ? draftFilterMembers.filter(x => x !== id) : [...draftFilterMembers, id]; renderFilterModalList(); };
 
     function render(preserveScroll = true) {
       applyUI();
@@ -1083,23 +1105,21 @@
       document.getElementById("addEventBtn").style.display = tab === "schedule" ? "block" : "none";
     }
 
-    window.saveHouseholdName = () => { const v = document.getElementById("householdIn")?.value.trim(); if (!v) return; state.householdName = v; applyUI(); markDirtyAndSchedulePush(); toast("保存"); };
-    window.addPinNote = () => { const text = prompt("ピン"); if (!text?.trim()) return; const due = prompt("期限 YYYY-MM-DD", curDate) || ""; state.pinnedNotes.unshift({ id: "p_" + Date.now(), text: text.trim(), due: /^\d{4}-\d{2}-\d{2}$/.test(due.trim()) ? due.trim() : "" }); renderSchedule(true); markDirtyAndSchedulePush(); };
-    window.removePinNote = id => { state.pinnedNotes = (state.pinnedNotes || []).filter(n => n.id !== id); renderSchedule(true); markDirtyAndSchedulePush(); };
-    window.downloadICSById = (id, iso) => { const ev = state.events.find(e => e.id === id); if (ev) downloadICS(ev, iso); };
-    window.toggleListMenu = () => document.getElementById("listMenuPop")?.classList.toggle("open");
-    window.pickDay = iso => { curDate = iso; view = "day"; document.querySelectorAll("#viewSeg button").forEach(b => b.classList.toggle("active", b.dataset.view === "day")); render(false); };
-    window.setMyRole = roleId => { state.ui = { ...state.ui, roleId }; applyUI(); renderSettings(true); };
-    window.toggleEventDone = (id, iso) => { const who = myRoleName(), stamp = nowStamp(); state.events = state.events.map(e => e.id !== id ? e : { ...e, doneByDate: { ...(e.doneByDate || {}), [iso]: !e.doneByDate?.[iso] }, updatedBy: who, updatedAt: stamp }); render(true); markDirtyAndSchedulePush(); };
-    window.toggleMemoLine = (id, iso, idx) => { const who = myRoleName(), stamp = nowStamp(); state.events = state.events.map(e => { if (e.id !== id) return e; const allMap = { ...(e.memoDoneByDate || {}) }; const dayMap = { ...(allMap[iso] || {}) }; dayMap[idx] = !dayMap[idx]; allMap[iso] = dayMap; return { ...e, memoDoneByDate: allMap, updatedBy: who, updatedAt: stamp }; }); render(true); markDirtyAndSchedulePush(); };
-    window.selectList = id => { state.activeListId = id; renderShopping(false); };
-    window.addList = () => { const name = prompt("名前"); if (!name?.trim()) return; const id = "sl_" + Date.now(); state.shoppingLists.push({ id, name: name.trim(), updatedBy: myRoleName(), updatedAt: nowStamp(), items: [] }); state.activeListId = id; renderShopping(false); markDirtyAndSchedulePush(); };
-    window.renameList = () => { const l = state.shoppingLists.find(x => x.id === state.activeListId); if (!l) return; const name = prompt("改名", l.name); if (!name?.trim()) return; l.name = name.trim(); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); };
-    window.deleteList = () => { if (state.shoppingLists.length <= 1) return; const l = state.shoppingLists.find(x => x.id === state.activeListId); if (!l || !confirm("削除？")) return; state.shoppingLists = state.shoppingLists.filter(x => x.id !== l.id); state.activeListId = state.shoppingLists[0].id; renderShopping(false); markDirtyAndSchedulePush(); };
-    window.addShopItem = () => { const n = document.getElementById("shopNameIn"), m = document.getElementById("shopMemoIn"); if (!n.value.trim()) return; const l = state.shoppingLists.find(x => x.id === state.activeListId); l.items.push({ id: "i_" + Date.now(), name: n.value.trim(), memo: m.value.trim(), done: false }); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); n.value = ""; m.value = ""; renderShopping(true); markDirtyAndSchedulePush(); };
-    window.toggleShopItem = id => { const l = state.shoppingLists.find(x => x.id === state.activeListId); l.items = l.items.map(i => i.id === id ? { ...i, done: !i.done } : i); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); };
-    window.editShopItem = id => { const l = state.shoppingLists.find(x => x.id === state.activeListId); const it = l.items.find(i => i.id === id); if (!it) return; const n = prompt("編集", it.name); if (!n?.trim()) return; it.name = n.trim(); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); };
-    window.deleteShopItem = id => {
+    function saveHouseholdName() { const v = document.getElementById("householdIn")?.value.trim(); if (!v) return; state.householdName = v; applyUI(); markDirtyAndSchedulePush(); toast("保存"); }
+    function addPinNote() { const text = prompt("ピン"); if (!text?.trim()) return; const due = prompt("期限 YYYY-MM-DD", curDate) || ""; state.pinnedNotes.unshift({ id: "p_" + Date.now(), text: text.trim(), due: /^\d{4}-\d{2}-\d{2}$/.test(due.trim()) ? due.trim() : "" }); renderSchedule(true); markDirtyAndSchedulePush(); }
+    function removePinNote(id) { state.pinnedNotes = (state.pinnedNotes || []).filter(n => n.id !== id); renderSchedule(true); markDirtyAndSchedulePush(); }
+    function pickDay(iso) { curDate = iso; view = "day"; document.querySelectorAll("#viewSeg button").forEach(b => b.classList.toggle("active", b.dataset.view === "day")); render(false); }
+    function setMyRole(roleId) { state.ui = { ...state.ui, roleId }; applyUI(); renderSettings(true); }
+    function toggleEventDone(id, iso) { const who = myRoleName(), stamp = nowStamp(); state.events = state.events.map(e => e.id !== id ? e : { ...e, doneByDate: { ...(e.doneByDate || {}), [iso]: !e.doneByDate?.[iso] }, updatedBy: who, updatedAt: stamp }); render(true); markDirtyAndSchedulePush(); }
+    function toggleMemoLine(id, iso, idx) { const who = myRoleName(), stamp = nowStamp(); state.events = state.events.map(e => { if (e.id !== id) return e; const allMap = { ...(e.memoDoneByDate || {}) }; const dayMap = { ...(allMap[iso] || {}) }; dayMap[idx] = !dayMap[idx]; allMap[iso] = dayMap; return { ...e, memoDoneByDate: allMap, updatedBy: who, updatedAt: stamp }; }); render(true); markDirtyAndSchedulePush(); }
+    function selectList(id) { state.activeListId = id; renderShopping(false); }
+    function addList() { const name = prompt("名前"); if (!name?.trim()) return; const id = "sl_" + Date.now(); state.shoppingLists.push({ id, name: name.trim(), updatedBy: myRoleName(), updatedAt: nowStamp(), items: [] }); state.activeListId = id; renderShopping(false); markDirtyAndSchedulePush(); }
+    function renameList() { const l = state.shoppingLists.find(x => x.id === state.activeListId); if (!l) return; const name = prompt("改名", l.name); if (!name?.trim()) return; l.name = name.trim(); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); }
+    function deleteList() { if (state.shoppingLists.length <= 1) return; const l = state.shoppingLists.find(x => x.id === state.activeListId); if (!l || !confirm("削除？")) return; state.shoppingLists = state.shoppingLists.filter(x => x.id !== l.id); state.activeListId = state.shoppingLists[0].id; renderShopping(false); markDirtyAndSchedulePush(); }
+    function addShopItem() { const n = document.getElementById("shopNameIn"), m = document.getElementById("shopMemoIn"); if (!n.value.trim()) return; const l = state.shoppingLists.find(x => x.id === state.activeListId); l.items.push({ id: "i_" + Date.now(), name: n.value.trim(), memo: m.value.trim(), done: false }); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); n.value = ""; m.value = ""; renderShopping(true); markDirtyAndSchedulePush(); }
+    function toggleShopItem(id) { const l = state.shoppingLists.find(x => x.id === state.activeListId); l.items = l.items.map(i => i.id === id ? { ...i, done: !i.done } : i); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); }
+    function editShopItem(id) { const l = state.shoppingLists.find(x => x.id === state.activeListId); const it = l.items.find(i => i.id === id); if (!it) return; const n = prompt("編集", it.name); if (!n?.trim()) return; it.name = n.trim(); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); }
+    function deleteShopItem(id) {
       const l = state.shoppingLists.find(x => x.id === state.activeListId);
       const idx = l.items.findIndex(i => i.id === id); if (idx < 0) return;
       const removed = l.items[idx], listId = l.id;
@@ -1109,30 +1129,118 @@
         const target = state.shoppingLists.find(x => x.id === listId) || state.shoppingLists[0];
         target.items.splice(Math.min(idx, target.items.length), 0, removed);
       });
-    };
-    window.clearDoneShopItems = () => { const l = state.shoppingLists.find(x => x.id === state.activeListId); const cnt = l.items.filter(i => i.done).length; if (!cnt || !confirm(`完了 ${cnt}件を削除？`)) return; l.items = l.items.filter(i => !i.done); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); };
-    window.toggleHideDone = () => { state.ui = { ...state.ui, hideDoneShopping: !state.ui?.hideDoneShopping }; renderShopping(true); };
-    window.toggleOnlyTodayChecks = () => { state.ui = { ...state.ui, onlyTodayChecks: !state.ui?.onlyTodayChecks }; renderShopping(true); };
-    window.addDailyCheck = () => { const el = document.getElementById("dailyCheckIn"), dt = document.getElementById("dailyCheckDate"); if (!el.value.trim()) return; state.dailyChecks.push({ id: "dc_" + Date.now(), text: el.value.trim(), date: dt.value || "", done: false, updatedBy: myRoleName(), updatedAt: nowStamp() }); el.value = ""; renderShopping(true); markDirtyAndSchedulePush(); };
-    window.toggleDailyCheck = id => { state.dailyChecks = state.dailyChecks.map(d => d.id === id ? { ...d, done: !d.done, updatedBy: myRoleName(), updatedAt: nowStamp() } : d); renderShopping(true); markDirtyAndSchedulePush(); };
-    window.editDailyCheck = id => { const dc = state.dailyChecks.find(d => d.id === id); if (!dc) return; const text = prompt("編集", dc.text); if (!text?.trim()) return; dc.text = text.trim(); dc.updatedBy = myRoleName(); dc.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); };
-    window.deleteDailyCheck = id => {
+    }
+    function clearDoneShopItems() { const l = state.shoppingLists.find(x => x.id === state.activeListId); const cnt = l.items.filter(i => i.done).length; if (!cnt || !confirm(`完了 ${cnt}件を削除？`)) return; l.items = l.items.filter(i => !i.done); l.updatedBy = myRoleName(); l.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); }
+    function toggleHideDone() { state.ui = { ...state.ui, hideDoneShopping: !state.ui?.hideDoneShopping }; renderShopping(true); }
+    function toggleOnlyTodayChecks() { state.ui = { ...state.ui, onlyTodayChecks: !state.ui?.onlyTodayChecks }; renderShopping(true); }
+    function addDailyCheck() { const el = document.getElementById("dailyCheckIn"), dt = document.getElementById("dailyCheckDate"); if (!el.value.trim()) return; state.dailyChecks.push({ id: "dc_" + Date.now(), text: el.value.trim(), date: dt.value || "", done: false, updatedBy: myRoleName(), updatedAt: nowStamp() }); el.value = ""; renderShopping(true); markDirtyAndSchedulePush(); }
+    function toggleDailyCheck(id) { state.dailyChecks = state.dailyChecks.map(d => d.id === id ? { ...d, done: !d.done, updatedBy: myRoleName(), updatedAt: nowStamp() } : d); renderShopping(true); markDirtyAndSchedulePush(); }
+    function editDailyCheck(id) { const dc = state.dailyChecks.find(d => d.id === id); if (!dc) return; const text = prompt("編集", dc.text); if (!text?.trim()) return; dc.text = text.trim(); dc.updatedBy = myRoleName(); dc.updatedAt = nowStamp(); renderShopping(true); markDirtyAndSchedulePush(); }
+    function deleteDailyCheck(id) {
       const idx = state.dailyChecks.findIndex(d => d.id === id); if (idx < 0) return;
       const removed = state.dailyChecks[idx];
       state.dailyChecks.splice(idx, 1);
       markDirtyAndSchedulePush();
       setInlineUndo("check", removed.text, () => { state.dailyChecks.splice(Math.min(idx, state.dailyChecks.length), 0, removed); });
-    };
-    window.setSize = k => { state.ui = { ...state.ui, fontSize: k }; applyUI(); renderSettings(true); markDirtyAndSchedulePush(); };
-    window.toggleTheme = () => { state.ui = { ...state.ui, theme: state.ui?.theme === "dark" ? "light" : "dark" }; applyUI(); renderSettings(true); markDirtyAndSchedulePush(); };
-    window.saveRoom = () => { state.roomId = document.getElementById("roomIn").value.trim() || SUPABASE_CONFIG.defaultRoom; pullSync(true); };
-    window.confirmPush = () => { if (confirm("上書き？")) pushSync(true); };
-    window.changeMemberColor = (i, c) => { state.members[i].color = c; render(true); markDirtyAndSchedulePush(); };
-    window.removeMember = i => { if (state.members.length <= 1 || !confirm("削除？")) return; state.members.splice(i, 1); render(true); markDirtyAndSchedulePush(); };
-    window.addMember = () => { const el = document.getElementById("newMemberIn"); if (!el.value.trim()) return; state.members.push({ id: "m_" + Date.now(), name: el.value.trim(), color: "#0f766e" }); el.value = ""; renderSettings(true); markDirtyAndSchedulePush(); };
-    window.toggleDraftMember = id => { draftMembers = draftMembers.includes(id) ? draftMembers.filter(x => x !== id) : [...draftMembers, id]; renderDraftMembers(); };
-    window.applyTemplate = id => { const t = state.templates.find(x => x.id === id); if (t) applyEventSnapshot(t); };
-    window.exportBackup = () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `family-v1094-${toISO(new Date())}.json`; a.click(); };
+    }
+    function setSize(k) { state.ui = { ...state.ui, fontSize: k }; applyUI(); renderSettings(true); markDirtyAndSchedulePush(); }
+    function toggleTheme() { state.ui = { ...state.ui, theme: state.ui?.theme === "dark" ? "light" : "dark" }; applyUI(); renderSettings(true); markDirtyAndSchedulePush(); }
+    function saveRoom() { state.roomId = document.getElementById("roomIn").value.trim() || SUPABASE_CONFIG.defaultRoom; pullSync(true); }
+    function confirmPush() { if (confirm("サーバー側のデータをローカルで上書きしますか？")) pushSync(true); }
+    function changeMemberColor(i, c) { state.members[i].color = c; render(true); markDirtyAndSchedulePush(); }
+    function removeMember(i) { if (state.members.length <= 1 || !confirm("削除？")) return; state.members.splice(i, 1); render(true); markDirtyAndSchedulePush(); }
+    function addMember() { const el = document.getElementById("newMemberIn"); if (!el.value.trim()) return; state.members.push({ id: "m_" + Date.now(), name: el.value.trim(), color: "#0f766e" }); el.value = ""; renderSettings(true); markDirtyAndSchedulePush(); }
+    function exportBackup() { const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `family-v1095-${toISO(new Date())}.json`; a.click(); }
+
+    // #app イベント委譲
+    const appEl = document.getElementById("app");
+    appEl.addEventListener("change", e => {
+      const el = e.target.closest("[data-act]");
+      if (!el) return;
+      const act = el.dataset.act;
+      if (act === "toggle-event") { e.stopPropagation(); toggleEventDone(el.dataset.evId, el.dataset.iso); }
+      else if (act === "memo-check") { e.stopPropagation(); toggleMemoLine(el.dataset.evId, el.dataset.iso, Number(el.dataset.idx)); }
+      else if (act === "toggle-shop") { toggleShopItem(el.dataset.shopId); }
+      else if (act === "toggle-check") { toggleDailyCheck(el.dataset.checkId); }
+      else if (act === "member-color") { changeMemberColor(Number(el.dataset.idx), el.value); }
+    });
+    appEl.addEventListener("click", e => {
+      if (e.target.closest('input[type="checkbox"], a[href]')) return;
+      const el = e.target.closest("[data-act]");
+      if (!el) return;
+      const act = el.dataset.act;
+      if (act === "conflict-pull") pullSync(true);
+      else if (act === "conflict-push") confirmPush();
+      else if (act === "pin-add") addPinNote();
+      else if (act === "pin-del") removePinNote(el.dataset.pinId);
+      else if (act === "pick-day") pickDay(el.dataset.iso);
+      else if (act === "edit-event") openModal(el.dataset.evId, el.dataset.iso);
+      else if (act === "ics-event") { const ev = state.events.find(x => x.id === el.dataset.evId); if (ev) downloadICS(ev, el.dataset.iso); }
+      else if (act === "select-list") selectList(el.dataset.listId);
+      else if (act === "toggle-list-menu") { e.stopPropagation(); document.getElementById("listMenuPop")?.classList.toggle("open"); }
+      else if (act === "add-list") addList();
+      else if (act === "rename-list") renameList();
+      else if (act === "toggle-hide-done") toggleHideDone();
+      else if (act === "clear-done-shop") clearDoneShopItems();
+      else if (act === "delete-list") deleteList();
+      else if (act === "add-shop") addShopItem();
+      else if (act === "edit-shop") editShopItem(el.dataset.shopId);
+      else if (act === "undo-shop") applyInlineUndo("shop");
+      else if (act === "toggle-only-today") toggleOnlyTodayChecks();
+      else if (act === "add-check") addDailyCheck();
+      else if (act === "edit-check") editDailyCheck(el.dataset.checkId);
+      else if (act === "undo-check") applyInlineUndo("check");
+      else if (act === "save-household") saveHouseholdName();
+      else if (act === "set-role") setMyRole(el.dataset.roleId);
+      else if (act === "set-size") setSize(el.dataset.size);
+      else if (act === "toggle-theme") toggleTheme();
+      else if (act === "remove-member") removeMember(Number(el.dataset.idx));
+      else if (act === "add-member") addMember();
+      else if (act === "export-ics-all") exportAllEventsICS();
+      else if (act === "save-room") saveRoom();
+      else if (act === "pull-force") pullSync(true);
+      else if (act === "confirm-push") confirmPush();
+      else if (act === "export-json") exportBackup();
+      else if (act === "import-json") document.getElementById("importFileInput").click();
+    });
+
+    // メニュー外タップで閉じる
+    document.addEventListener("pointerdown", e => {
+      const pop = document.getElementById("listMenuPop");
+      if (!pop || !pop.classList.contains("open")) return;
+      if (e.target.closest("#listMenuPop, #listMenuBtn")) return;
+      pop.classList.remove("open");
+    });
+
+    // モーダル内委譲
+    document.getElementById("evTitle").addEventListener("input", renderMatchChips);
+    document.getElementById("evMembers").addEventListener("click", e => {
+      const btn = e.target.closest("[data-draft-member]");
+      if (!btn) return;
+      const id = btn.dataset.draftMember;
+      draftMembers = draftMembers.includes(id) ? draftMembers.filter(x => x !== id) : [...draftMembers, id];
+      renderDraftMembers();
+    });
+    document.getElementById("templateChips").addEventListener("click", e => {
+      const btn = e.target.closest("[data-tpl-id]");
+      if (!btn) return;
+      const t = state.templates.find(x => x.id === btn.dataset.tplId);
+      if (t) applyEventSnapshot(t);
+    });
+    document.getElementById("matchChips").addEventListener("click", e => {
+      const btn = e.target.closest("[data-match-idx]");
+      const pool = document.getElementById("matchChips")._pool;
+      if (!btn || !pool) return;
+      const item = pool[Number(btn.dataset.matchIdx)];
+      if (item) applyEventSnapshot(item);
+    });
+    document.getElementById("memberFilterList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-filter-member]");
+      if (!btn) return;
+      const id = btn.dataset.filterMember;
+      draftFilterMembers = draftFilterMembers.includes(id) ? draftFilterMembers.filter(x => x !== id) : [...draftFilterMembers, id];
+      renderFilterModalList();
+    });
 
     document.getElementById("memberFilterBtn").onclick = () => { draftFilterMembers = [...selectedMemberFilters]; renderFilterModalList(); document.getElementById("memberFilterModalBg").classList.add("open"); };
     document.getElementById("closeFilterBtn").onclick = () => document.getElementById("memberFilterModalBg").classList.remove("open");
@@ -1150,7 +1258,7 @@
     document.getElementById("closeJumpBtn").onclick = () => document.getElementById("jumpModalBg").classList.remove("open");
     document.getElementById("applyJumpBtn").onclick = () => { curDate = toISO(new Date(Number(document.getElementById("jumpYear").value), Number(document.getElementById("jumpMonth").value) - 1, 1)); document.getElementById("jumpModalBg").classList.remove("open"); render(false); };
 
-    window.openModal = (id, iso = curDate) => {
+    function openModal(id, iso = curDate) {
       editId = id; const ev = id ? state.events.find(e => e.id === id) : null;
       document.getElementById("modalTitle").textContent = ev ? "編集" : "追加";
       document.getElementById("evTitle").value = ev?.title || "";
@@ -1167,7 +1275,7 @@
       document.getElementById("dupTomorrowBtn").style.display = ev ? "inline-flex" : "none";
       renderTemplateChips(); renderMatchChips(); renderDraftMembers();
       document.getElementById("modalBg").classList.add("open");
-    };
+    }
 
     document.getElementById("icsExportBtn").onclick = () => {
       downloadICS({
